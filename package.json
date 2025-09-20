@@ -1,0 +1,48 @@
+{
+  "name": "TODO-Momik",
+  "version": "1.0.0",
+  "main": "main.js",
+  "type": "module",
+  "build": {
+    "appId": "TODO-Momik",
+    "productName": "TODO-Momik",
+    "files": [
+      "dist-electron/**/*",
+      "main.js",
+      "package.json",
+      "src/*",
+      "config/*"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/server",
+        "to": "server"
+      },
+      {
+        "from": "application",
+        "to": "application"
+      }
+    ],
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "target": "AppImage",
+      "executableName": "TODO-Momik",
+      "category": "Utility"
+    }
+  },
+  "scripts": {
+    "dev": "electron . --dev",
+    "start": "npm run build:assets && electron .",
+    "build:assets": "cd application && npm run build",
+    "prebuild": "cd application && rm -f bootstrap/cache/*.php",
+    "make-binaries-executable": "chmod +x resources/server/linux/todo || true",
+    "dist": "npm run prebuild && npm run make-binaries-executable && npm run build:assets && electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^38.1.2",
+    "electron-builder": "^26.0.12"
+  }
+}

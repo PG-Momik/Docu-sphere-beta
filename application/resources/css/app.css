@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Your global styles */
+body {
+    font-family: sans-serif;
+}
+
+
+h1{
+    font-family: monospace;
+}
