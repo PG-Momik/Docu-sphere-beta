@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite'
 import laravel from 'laravel-vite-plugin'
 import vue from '@vitejs/plugin-vue'
+import AutoImport from 'unplugin-auto-import/vite';
+import Components from 'unplugin-vue-components/vite';
+import { NaiveUiResolver } from 'unplugin-vue-components/resolvers';
 import path from 'path'
 
 export default defineConfig({
@@ -16,6 +19,26 @@ export default defineConfig({
                     includeAbsolute: false,
                 },
             },
+        }),
+        AutoImport({
+            imports: [
+                'vue',
+                '@vueuse/core',
+                {
+                    'naive-ui': [
+                        'useDialog',
+                        'useMessage',
+                        'useNotification',
+                        'useLoadingBar'
+                    ]
+                }
+            ],
+            dts: './resources/js/auto-imports.d.ts',
+        }),
+        Components({
+            resolvers: [NaiveUiResolver()],
+            dirs: ['resources/js/Pages', 'resources/js/Components'],
+            dts: './resources/js/components.d.ts',
         }),
     ],
     resolve: {

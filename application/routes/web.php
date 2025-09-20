@@ -1,12 +1,10 @@
 <?php
 
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Hello');
-});
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Add to a route to debug
 //Route::get('/', function () {

@@ -23,7 +23,7 @@
         "to": "application"
       }
     ],
-    "asar": false,
+    "asar": true,
     "directories": {
       "output": "dist"
     },
@@ -36,10 +36,10 @@
   "scripts": {
     "dev": "electron . --dev",
     "start": "npm run build:assets && electron .",
-    "build:assets": "cd application && npm run build",
+    "build:assets": "cd application && npm install && npm run build",
     "prebuild": "cd application && rm -f bootstrap/cache/*.php",
     "make-binaries-executable": "chmod +x resources/server/linux/todo || true",
-    "dist": "npm run prebuild && npm run make-binaries-executable && npm run build:assets && electron-builder"
+    "dist": "npm run make-binaries-executable && npm run prebuild && npm run build:assets && electron-builder"
   },
   "devDependencies": {
     "electron": "^38.1.2",

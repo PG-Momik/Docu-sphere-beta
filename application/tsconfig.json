@@ -1,15 +1,35 @@
 {
-  "extends": "@vue/tsconfig/tsconfig.dom.json",
-  "include": [
-    "env.d.ts",
-    "resources/js/**/*",
-    "resources/js/**/*.vue"
-  ],
   "compilerOptions": {
-    "composite": true,
+    "target": "ESNext",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "jsx": "preserve",
+    "sourceMap": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "lib": ["ESNext", "DOM"],
+    "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
       "@/*": ["./resources/js/*"]
-    }
-  }
+    },
+    "types": [
+      "vite/client",
+      "node"
+    ]
+  },
+  "include": [
+    "resources/**/*.ts",
+    "resources/**/*.d.ts",
+    "resources/**/*.tsx",
+    "resources/**/*.vue",
+    "vite.config.ts",
+    "bootstrap/app.d.ts",
+    "resources/js/auto-imports.d.ts",
+    "resources/js/components.d.ts"
+  ],
+  "references": [{ "path": "./tsconfig.node.json" }]
 }
