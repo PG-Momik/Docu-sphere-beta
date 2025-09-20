@@ -8,12 +8,26 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    Create: typeof import('./Pages/Documents/Create.vue')['default']
+    DocumentEditor: typeof import('./Components/Documents/DocumentEditor.vue')['default']
+    DocumentTree: typeof import('./Components/Documents/DocumentTree.vue')['default']
+    Edit: typeof import('./Pages/Documents/Edit.vue')['default']
+    EmptyState: typeof import('./Components/UI/EmptyState.vue')['default']
     Home: typeof import('./Pages/Home.vue')['default']
+    Index: typeof import('./Pages/Dashboard/Index.vue')['default']
+    Modal: typeof import('./Components/UI/Modal.vue')['default']
     NB: typeof import('naive-ui')['NB']
     NDivider: typeof import('naive-ui')['NDivider']
+    NDropdown: typeof import('naive-ui')['NDropdown']
+    NIcon: typeof import('naive-ui')['NIcon']
     NImage: typeof import('naive-ui')['NImage']
-    Sidebar: typeof import('./Components/Sidebar.vue')['default']
-    TheHeader: typeof import('./Components/TheHeader.vue')['default']
+    Results: typeof import('./Pages/Search/Results.vue')['default']
+    RevisionHistory: typeof import('./Components/Documents/RevisionHistory.vue')['default']
+    SearchBar: typeof import('./Components/UI/SearchBar.vue')['default']
+    Show: typeof import('./Pages/Documents/Show.vue')['default']
+    Sidebar: typeof import('./Components/App/Sidebar.vue')['default']
+    TagSelector: typeof import('./Components/Documents/TagSelector.vue')['default']
+    TheHeader: typeof import('./Components/App/TheHeader.vue')['default']
     ThemeSwitcher: typeof import('./Components/ThemeSwitcher.vue')['default']
   }
 }

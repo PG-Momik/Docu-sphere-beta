@@ -1,12 +1,11 @@
 <?php
 
-use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\SearchController;
+use App\Http\Controllers\DocumentExportController;
 
-
-Route::get('/', [HomeController::class, 'index'])->name('home');
-
-// Add to a route to debug
 //Route::get('/', function () {
 //    return [
 //        'APP_ENV' => env('APP_ENV'),
@@ -19,3 +18,18 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 //            json_decode(file_get_contents(public_path('build/manifest.json')), true) : null
 //    ];
 //});
+
+// Dashboard
+Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+// Documents resource
+Route::resource('documents', DocumentController::class)->except(['index']);
+
+// Document revisions
+Route::post('documents/{document}/revisions/{revision}/restore', [DocumentController::class, 'restoreRevision'])->name('documents.revisions.restore');
+
+// Search
+Route::get('search', [SearchController::class, 'index'])->name('search');
+
+// Export
+Route::get('documents/{document}/export', [DocumentExportController::class, 'show'])->name('documents.export');
