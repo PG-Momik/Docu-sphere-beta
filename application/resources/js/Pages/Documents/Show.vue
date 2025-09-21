@@ -104,7 +104,6 @@ watch(() => form.content, () => autoSave());
 }
 .editor-header {
   @apply flex items-center justify-between flex-shrink-0 h-12 px-6;
-  /* Using theme() for colors is best practice here */
   background-color: theme('colors.light-bg');
   border-bottom: 1px solid theme('colors.gray.200');
 }

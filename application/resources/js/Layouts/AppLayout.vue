@@ -19,6 +19,8 @@ import {Document} from "@/Types";
 
 const page = usePage();
 
+console.log('page.props.documentTree')
+console.log(page.props.documentTree)
 const sidebarCollapsed = ref(false);
 const sidebarWidth = ref(260);
 const isResizing = ref(false);
@@ -37,6 +39,10 @@ function renderIcon(iconComponent: Component, badge?: number) {
 function transformDocumentsToMenuOptions(documents: Document[]): any[] {
   return documents.map(doc => {
     const isFolder = doc.is_folder;
+    // NOTE: When Laravel eager-loads relationships and serializes to JSON,
+    // it converts camelCase (recursiveChildren) to snake_case (recursive_children).
+    const children = doc.recursive_children; // <-- THE FIX IS HERE
+
     return {
       label: doc.title,
       key: `doc-${doc.id}`,
@@ -44,11 +50,11 @@ function transformDocumentsToMenuOptions(documents: Document[]): any[] {
       icon: renderIcon(isFolder ? FolderIcon : DocumentIcon),
       type: isFolder ? 'folder' : 'document',
       disabled: doc.disabled,
-      children: doc.children ? transformDocumentsToMenuOptions(doc.children) : undefined,
+      // Recursively call the function with the correct children array
+      children: children && children.length > 0 ? transformDocumentsToMenuOptions(children) : undefined,
     };
   });
 }
-
 
 
 const menuOptions = computed(() => {
@@ -79,6 +85,7 @@ const menuOptions = computed(() => {
 });
 
 
+console.log('menuOptions', menuOptions);
 // --- Event Handlers from Child Components ---
 function handleToggleCollapse() {
   sidebarCollapsed.value = !sidebarCollapsed.value;

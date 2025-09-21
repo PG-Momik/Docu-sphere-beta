@@ -26,6 +26,10 @@ class Document extends Model
         return $this->hasMany(Document::class, 'parent_id')->orderBy('order');
     }
 
+    public function recursiveChildren(): HasMany
+    {
+        return $this->children()->with('recursiveChildren');
+    }
     public function revisions(): HasMany
     {
         return $this->hasMany(DocumentRevision::class);
