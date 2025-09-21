@@ -27,9 +27,6 @@ const form = useForm({
   is_folder: false,
 });
 
-console.log('folderOptions')
-console.log(folderOptions)
-
 function submit() {
   form.post('/documents', {
     onSuccess: () => {

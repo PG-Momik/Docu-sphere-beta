@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SqlController;
 use App\Http\Controllers\TagController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
@@ -7,6 +8,8 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TrashController;
 use App\Http\Controllers\DocumentExportController;
+use App\Http\Controllers\StatsController;
+
 
 //Route::get('/', function () {
 //    return [
@@ -41,3 +44,12 @@ Route::put('/trash/{id}/restore', [TrashController::class, 'restore'])->name('tr
 Route::delete('/trash/{id}/destroy', [TrashController::class, 'destroy'])->name('trash.destroy');
 Route::post('/documents/{document}/revisions/{revision}/restore', [DocumentController::class, 'restoreRevision'])
     ->name('documents.revisions.restore');
+
+Route::post('/sql-query/execute', [SqlController::class, 'execute'])->name('sql-query.execute');
+
+Route::prefix('stats')->name('stats.')->group(function () {
+    Route::get('/creation-timeline', [StatsController::class, 'creationTimeline'])->name('creation-timeline');
+    Route::get('/folder-content-count', [StatsController::class, 'folderContentCount'])->name('folder-content-count');
+    Route::get('/content-breakdown', [StatsController::class, 'contentBreakdown'])->name('content-breakdown');
+    // Route::get('/top-revised', [StatsController::class, 'topRevisedDocuments'])->name('top-revised');
+});

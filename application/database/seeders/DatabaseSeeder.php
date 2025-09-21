@@ -3,204 +3,117 @@
 namespace Database\Seeders;
 
 use App\Models\Document;
-use App\Models\DocumentRevision;
 use App\Models\Tag;
-use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 
 class DatabaseSeeder extends Seeder
 {
+    // In database/seeders/DatabaseSeeder.php
+
     public function run(): void
     {
-        // Create or get users
-        $users = User::all();
+        // For a clean slate, it's often best to use migrate:fresh --seed
+        Document::query()->delete();
+        Tag::query()->delete();
 
-        if ($users->isEmpty()) {
-            $users = User::factory()->count(5)->create();
+        // --- TAGS ---
+        $tagsData = [
+            ['name' => 'engineering', 'color' => '#10b981'], ['name' => 'planning', 'color' => '#0ea5e9'],
+            ['name' => 'api', 'color' => '#ef4444'], ['name' => 'database', 'color' => '#db2777'],
+            ['name' => 'project-atlas', 'color' => '#f59e0b'], ['name' => 'project-borealis', 'color' => '#8b5cf6'],
+            ['name' => 'legal', 'color' => '#64748b'], ['name' => 'finance', 'color' => '#14b8a6'],
+            ['name' => 'urgent', 'color' => '#dc2626'],
+        ];
+        foreach ($tagsData as $tag) {
+            Tag::factory()->create($tag);
         }
+        $tags = Tag::all()->keyBy('name');
 
-        $tags = [
-            ['name' => 'Important', 'color' => '#dc3545'],
-            ['name' => 'Final', 'color' => '#28a745'],
-            ['name' => 'Research', 'color' => '#17a2b8'],
-            ['name' => 'Personal', 'color' => '#6f42c1'],
-            ['name' => 'Work', 'color' => '#007bff'],
+        // --- ROOT FOLDERS ---
+        $corporateFolder = Document::factory()->create(['title' => 'Corporate Knowledge Base', 'is_folder' => true]);
+        $projectsFolder = Document::factory()->create(['title' => 'Active Projects', 'is_folder' => true]);
+
+        // --- DEEPLY NESTED CORPORATE STRUCTURE ---
+        $hr = Document::factory()->create(['title' => 'Human Resources', 'parent_id' => $corporateFolder->id, 'is_folder' => true]);
+        $finance = Document::factory()->create(['title' => 'Finance', 'parent_id' => $corporateFolder->id, 'is_folder' => true]);
+        $legal = Document::factory()->create(['title' => 'Legal', 'parent_id' => $corporateFolder->id, 'is_folder' => true]);
+
+        Document::factory()->create(['title' => 'Onboarding Guide', 'parent_id' => $hr->id, 'content' => '# Welcome to the Team!...']);
+        Document::factory()->create(['title' => 'Expense Policy', 'parent_id' => $finance->id, 'content' => '# Q4 Expense Policy...'])->tags()->attach($tags['finance']);
+        Document::factory()->create(['title' => 'NDA Template', 'parent_id' => $legal->id, 'content' => '# Non-Disclosure Agreement...'])->tags()->attach($tags['legal']);
+
+        // --- PROJECTS STRUCTURE ---
+        $atlas = Document::factory()->create(['title' => 'Project Atlas (API Refactor)', 'parent_id' => $projectsFolder->id, 'is_folder' => true]);
+        $borealis = Document::factory()->create(['title' => 'Project Borealis (UI Overhaul)', 'parent_id' => $projectsFolder->id, 'is_folder' => true]);
+
+        // Create the sub-folders
+        $atlasPlanning = Document::factory()->create(['title' => 'Initial Planning', 'parent_id' => $atlas->id, 'is_folder' => true]);
+        $atlasApi = Document::factory()->create(['title' => 'API Specification', 'parent_id' => $atlas->id, 'is_folder' => true]);
+        $borealisDesign = Document::factory()->create(['title' => 'Design Mockups', 'parent_id' => $borealis->id, 'is_folder' => true]);
+        $borealisComponents = Document::factory()->create(['title' => 'Component Library', 'parent_id' => $borealis->id, 'is_folder' => true]);
+
+        // --- THE FIX IS HERE: Get a list of all sub-folders we can seed into ---
+        $seedableFolders = [
+            $atlasPlanning,
+            $atlasApi,
+            $borealisDesign,
+            $borealisComponents,
         ];
 
-        foreach ($tags as $tagData) {
-            Tag::create($tagData);
-        }
-
-        $tagModels = Tag::all();
-
-        $rootFolders = [
-            ['title' => 'Personal Documents', 'is_folder' => true, 'order' => 0],
-            ['title' => 'Work Projects', 'is_folder' => true, 'order' => 1],
+        // --- GENERATE A LARGE, VARIED SET OF DOCUMENTS OVER TIME ---
+        $markdownSnippets = [
+            "## User Authentication\n\n- [x] Implement Passport for OAuth2\n- [ ] Add socialite for Google login",
+            "## Database Schema\n\n```sql\nCREATE TABLE users (...);\n```",
+            "| Endpoint | Method | Status |\n|---|---|---|\n| `/api/users` | GET | Done |",
+            "> **Important:** All breaking changes must be documented in the changelog.",
+            "# Meeting Notes\n\nDiscussion about the Q4 roadmap...",
         ];
 
-        $createdFolders = [];
-        foreach ($rootFolders as $folderData) {
-            $folder = Document::create($folderData);
-            $createdFolders[$folder->title] = $folder;
-        }
+        $documentCount = 0;
+        while ($documentCount < 80) {
+            $date = Carbon::now()->subDays(rand(0, 365));
 
-        $nestedFolders = [
-            [
-                'title' => 'Financial',
-                'is_folder' => true,
-                'parent_id' => $createdFolders['Personal Documents']->id,
-                'order' => 0
-            ],
-            [
-                'title' => 'Health',
-                'is_folder' => true,
-                'parent_id' => $createdFolders['Personal Documents']->id,
-                'order' => 1
-            ],
-        ];
+            // Pick a random sub-folder from our explicit list
+            $targetFolder = $seedableFolders[array_rand($seedableFolders)];
 
-        foreach ($nestedFolders as $folderData) {
-            $folder = Document::create($folderData);
-            $createdFolders[$folder->title] = $folder;
-        }
+            $doc = Document::factory()->create([
+                'title' => 'Task Briefing ' . fake()->unique()->words(3, true),
+                'parent_id' => $targetFolder->id,
+                'content' => $markdownSnippets[array_rand($markdownSnippets)],
+                'created_at' => $date,
+                'updated_at' => $date,
+                'last_opened_at' => rand(0, 2) ? $date->addDays(rand(0, 5)) : null,
+            ]);
 
-        // Create various types of documents
-        $documents = [
-            [
-                'title' => 'System Overview',
-                'content' => 'Overview of the document management system features.',
-                'order' => 0,
-                'is_folder' => false,
-                'is_draft' => true,
-            ],
-            [
-                'title' => 'Budget 2024',
-                'content' => 'Personal budget planning for 2024.',
-                'parent_id' => $createdFolders['Financial']->id,
-                'order' => 0,
-                'is_folder' => false,
-            ],
-            [
-                'title' => 'Tax Documents',
-                'content' => 'Collection of tax-related documents.',
-                'parent_id' => $createdFolders['Financial']->id,
-                'order' => 1,
-                'is_folder' => false,
-                'is_starred' => true,
-            ],
-            [
-                'title' => 'Medical History',
-                'content' => 'Personal medical history record.',
-                'parent_id' => $createdFolders['Health']->id,
-                'order' => 0,
-                'is_folder' => false,
-            ],
-        ];
-
-        $createdDocuments = [];
-        foreach ($documents as $documentData) {
-            $document = Document::create($documentData);
-            $createdDocuments[$document->title] = $document;
-
-            // Add random last opened date to some documents
-            if (rand(0, 1)) {
-                $document->update([
-                    'last_opened_at' => now()->subDays(rand(1, 60))
-                ]);
+            // Add tags based on project
+            $parentProject = $targetFolder->parent;
+            $doc->tags()->attach($tags[$parentProject->title === 'Project Atlas (API Refactor)' ? 'project-atlas' : 'project-borealis']);
+            if (rand(0, 3) === 0) {
+                $doc->tags()->attach($tags['urgent']);
             }
+
+            $documentCount++;
         }
 
-        // Create multiple revisions for some documents
-        $revisionContents = [
-            'Initial draft version',
-            'Revised after feedback from team',
-            'Final version after review',
-            'Updated with new data',
-            'Corrected typos and formatting',
-        ];
+        // --- ADD LOTS OF REVISIONS TO A FEW "HOT" DOCUMENTS ---
+        $hotDoc = Document::factory()->create([
+            'title' => 'Core Application Logic', 'parent_id' => $atlasApi->id, 'content' => '# v10.0 - Final Version...',
+        ]);
+        $hotDoc->tags()->attach([$tags['engineering']->id, $tags['api']->id, $tags['project-atlas']->id]);
 
-        foreach ($createdDocuments as $document) {
-            if (!$document->is_folder) {
-                $numRevisions = rand(1, 4);
-
-                for ($i = 1; $i <= $numRevisions; $i++) {
-                    DocumentRevision::create([
-                        'document_id' => $document->id,
-                        'content' => "Revision $i: " . $revisionContents[array_rand($revisionContents)],
-                        'version_name' => "v$i." . rand(0, 9),
-                        'created_at' => now()->subDays($numRevisions - $i),
-                        'updated_at' => now()->subDays($numRevisions - $i),
-                    ]);
-                }
-            }
+        for ($i = 9; $i >= 1; $i--) {
+            $date = Carbon::now()->subWeeks($i);
+            $hotDoc->revisions()->create([
+                'content' => "# v{$i}.0 - Revision\n\n" . fake()->paragraph,
+                'created_at' => $date,
+                'updated_at' => $date,
+            ]);
         }
 
-        // Attach tags to documents
-        foreach ($createdDocuments as $document) {
-            if (!$document->is_folder) {
-                $numTags = rand(0, 3);
-                $selectedTags = $tagModels->random($numTags);
-
-                foreach ($selectedTags as $tag) {
-                    // Avoid duplicate entries
-                    if (!$document->tags->contains($tag->id)) {
-                        $document->tags()->attach($tag->id);
-                    }
-                }
-            }
-        }
-
-        // Also attach tags to some folders
-        // Use only the available tags (we have 5, so indices 0-4)
-        $folderTags = [$tagModels[3], $tagModels[4]]; // Personal and Work tags
-
-        foreach ($createdFolders as $folder) {
-            if (rand(0, 1)) {
-                $tag = $folderTags[array_rand($folderTags)];
-                if (!$folder->tags->contains($tag->id)) {
-                    $folder->tags()->attach($tag->id);
-                }
-            }
-        }
-
-        // Create document-user relationships
-        foreach ($users as $user) {
-            $documentsToStar = collect($createdDocuments)
-                ->where('is_folder', false)
-                ->random(rand(2, min(4, count($createdDocuments)))); // Ensure we don't try to get more than available
-
-            foreach ($documentsToStar as $document) {
-                // Check if relationship already exists
-                $existing = DB::table('document_user')
-                    ->where('user_id', $user->id)
-                    ->where('document_id', $document->id)
-                    ->first();
-
-                if (!$existing) {
-                    DB::table('document_user')->insert([
-                        'user_id' => $user->id,
-                        'document_id' => $document->id,
-                        'is_starred' => (bool) rand(0, 1),
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-            }
-        }
-
-        // Soft delete some documents for testing (ensure we have documents to delete)
-        $deletableDocuments = collect($createdDocuments)
-            ->where('is_folder', false)
-            ->all();
-
-        if (count($deletableDocuments) > 0) {
-            $documentsToDelete = collect($deletableDocuments)
-                ->random(min(3, count($deletableDocuments)));
-
-            foreach ($documentsToDelete as $document) {
-                $document->delete();
-            }
-        }
+        // --- SOFT DELETE A FOLDER to test trash view ---
+        $folderToDelete = Document::factory()->create(['title' => 'Archived Research', 'parent_id' => $corporateFolder->id, 'is_folder' => true]);
+        Document::factory()->create(['title' => 'Old Competitor Analysis', 'parent_id' => $folderToDelete->id, 'content' => '# Deprecated']);
+        $folderToDelete->delete();
     }
 }
