@@ -1,42 +1,60 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
-import { defineProps, defineEmits } from 'vue';
-import { usePage } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { NSelect, useMessage } from 'naive-ui';
+import { usePage, router } from '@inertiajs/vue3';
+import { type Tag } from '@/Types';
 
 const props = defineProps<{
-  selectedTags?: Array<any>;
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:selectedTags', value: any[]): void;
+  documentId: number;
+  selectedTags: Tag[];
 }>();
 
 const page = usePage();
-const availableTags = ref<Array<any>>(page.props.tags || []);
-const selected = ref<Array<any>>(props.selectedTags ? [...props.selectedTags] : []);
+const message = useMessage();
+const isLoading = ref(false);
 
-watch(() => props.selectedTags, (v) => {
-  selected.value = v ? [...v] : [];
-});
+const allTags = computed(() => (page.props.allTags as Tag[]) || []);
 
-function toggle(tag: any) {
-  const idx = selected.value.findIndex((t) => t.id === tag.id);
-  if (idx === -1) selected.value.push(tag);
-  else selected.value.splice(idx, 1);
-  emit('update:selectedTags', selected.value);
+const selectedTagIds = ref(props.selectedTags.map(tag => tag.id));
+
+function handleUpdate(newValue: number[]) {
+  isLoading.value = true;
+
+  const url = `/documents/${props.documentId}/tags`;
+
+  router.post(url,  {tag_ids: newValue}, {
+    preserveScroll: true,
+
+    onSuccess: () => {
+      message.success('Tags updated successfully');
+    },
+    onError: () => {
+      message.error('Failed to update tags.');
+      selectedTagIds.value = props.selectedTags.map(tag => tag.id);
+    },
+    onFinish: () => {
+      isLoading.value = false;
+    }
+  });
 }
+
+watch(() => props.selectedTags, (newTags) => {
+  selectedTagIds.value = newTags.map(tag => tag.id);
+}, { deep: true });
 </script>
 
 <template>
-  <div class="flex gap-2 flex-wrap">
-    <button
-        v-for="t in availableTags"
-        :key="t.id"
-        @click="() => toggle(t)"
-        class="px-2 py-1 rounded border text-sm"
-        :class="selected.find(s => s.id === t.id) ? 'bg-sky-500 text-white' : 'bg-light-bg text-gray-700'"
-    >
-      {{ t.name }}
-    </button>
+  <div>
+    <n-select
+        v-model:value="selectedTagIds"
+        multiple
+        filterable
+        placeholder="Select tags..."
+        :options="allTags"
+        label-field="name"
+        value-field="id"
+        :loading="isLoading"
+        @update:value="handleUpdate"
+    />
   </div>
 </template>

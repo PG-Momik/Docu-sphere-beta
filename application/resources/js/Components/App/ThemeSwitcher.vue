@@ -5,11 +5,9 @@ import { useOsTheme } from 'naive-ui';
 
 type ThemeOption = 'light' | 'dark' | 'system';
 
-// Inject the currentTheme ref
 const currentTheme = inject<Ref<ThemeOption>>('theme-changer')!;
 const osThemeRef = useOsTheme();
 
-// Initialize theme on mount
 onMounted(() => {
   const savedTheme = localStorage.getItem('theme') as ThemeOption;
   if (savedTheme) {
@@ -18,13 +16,11 @@ onMounted(() => {
   updateHtmlClass(currentTheme.value);
 });
 
-// Watch for theme changes
 watch(currentTheme, (newTheme) => {
   localStorage.setItem('theme', newTheme);
   updateHtmlClass(newTheme);
 });
 
-// Watch for OS theme changes
 watch(osThemeRef, () => {
   if (currentTheme.value === 'system') {
     updateHtmlClass('system');
@@ -61,7 +57,6 @@ const displayTheme = computed(() => {
   return currentTheme.value.charAt(0).toUpperCase() + currentTheme.value.slice(1);
 });
 
-// Fixed icon rendering
 const currentThemeIcon = computed(() => {
   let path = '';
   if (currentTheme.value === 'dark') {

@@ -10,20 +10,45 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $documents = Document::whereNull('parent_id')->with([
-            'children' => function ($query) {
-                $query->orderBy('order');
-            }
-        ])->orderBy('order')->get();
+        // For a single-user app, we can fake the user for starred items
+        $user = null;
 
-        $tags = Tag::withCount('documents')->get();
+        // 1. Get the 4 most recently viewed documents for "Jump Back In"
+        $recentDocuments = Document::documents()
+            ->whereNotNull('last_opened_at')
+            ->orderByDesc('last_opened_at')
+            ->take(4)
+            ->get(['id', 'title', 'last_opened_at', 'updated_at']);
+
+        $recentDocuments->each(function ($doc) {
+            $doc->load('parent'); // Load immediate parent for context
+            if ($doc->parent) {
+                $doc->parent_path = $doc->parent->title;
+            } else {
+                $doc->parent_path = 'Root';
+            }
+        });
+
+        // 2. Get up to 5 starred items (both files and folders)
+        // NOTE: This part will fully work once you implement the user-specific starring
+        $starredItems = Document::query()
+            // ->where('is_starred', true) // Your current temporary solution
+            // ->whereHas('users', fn($q) => $q->where('user_id', $user->id)->where('is_starred', true)) // The real solution
+            ->take(5)
+            ->get(['id', 'title', 'is_folder']);
+
 
         return Inertia::render('Dashboard/Index', [
-            'documents'  => $documents,
-            'tags'       => $tags,
-            'draftCount' => Document::where('is_draft', true)->count()
+            'recentDocuments' => $recentDocuments->map(fn($doc) => [
+                'id' => $doc->id,
+                'title' => $doc->title,
+                'parent_path' => $doc->parent_path,
+                'updated_at_for_humans' => $doc->updated_at?->diffForHumans(),
+            ]),
+            'starredItems' => $starredItems,
         ]);
     }
+
 
     // In app/Http/Controllers/DashboardController.php
 

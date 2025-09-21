@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { NBadge, NIcon, NLayout, NLayoutContent } from 'naive-ui';
 import {
+  BarChart as DashboardIcon,
   DocumentTextOutline as DocumentIcon,
   FolderOutline as FolderIcon,
-  PencilOutline as DraftIcon,
   Pricetag as TagsIcon,
   SettingsOutline as SettingsIcon,
-  ShuffleOutline as RecentIcon,
+  EyeOutline as RecentIcon,
   StarOutline as StarIcon,
-  TrashOutline as TrashIcon
+  TrashOutline as TrashIcon,
 } from '@vicons/ionicons5';
-import Sidebar from '@/Components/Sidebar.vue';
-import TheHeader from '@/Components/TheHeader.vue';
+import Sidebar from '@/Components/App/Sidebar.vue';
+import TheHeader from '@/Components/App/TheHeader.vue';
 import {Head, usePage} from '@inertiajs/vue3';
 import {computed, h, ref, Component} from 'vue';
 import {Document} from "@/Types";
@@ -28,10 +28,8 @@ const minWidth = 72;
 const maxWidth = 500;
 const collapseThreshold = 120;
 
-// --- EVENT HANDLERS: All logic now lives here ---
 function handleToggleCollapse() {
   sidebarCollapsed.value = !sidebarCollapsed.value;
-  // If we un-collapse, and it's too small, reset to a sensible default.
   if (!sidebarCollapsed.value && sidebarWidth.value < collapseThreshold) {
     sidebarWidth.value = 260;
   }
@@ -64,13 +62,11 @@ function stopResize() {
   window.removeEventListener('mouseup', stopResize);
 }
 
-// Clean up event listeners when the component is unmounted
 onUnmounted(() => {
   window.removeEventListener('mousemove', handleResize);
   window.removeEventListener('mouseup', stopResize);
 });
 
-// --- MENU GENERATION LOGIC (Your existing code is perfect) ---
 function renderIcon(iconComponent: Component) {
   return () => h(NIcon, { size: 20 }, { default: () => h(iconComponent) });
 }
@@ -96,6 +92,7 @@ const menuOptions = computed(() => {
   const draftCount = (page.props.draftCount || 0) as number;
 
   const specialViewsTop = [
+    {label: 'Dashboard', key: 'dashboard', url: '/', icon: renderIcon(DashboardIcon), type: 'special-view'},
     {label: 'Recent Documents', key: 'recent-docs', url: '/dashboard/recent', icon: renderIcon(RecentIcon), type: 'special-view'},
     {label: 'Starred Items', key: 'starred-items', url: '/dashboard/starred', icon: renderIcon(StarIcon), type: 'special-view'},
   ];

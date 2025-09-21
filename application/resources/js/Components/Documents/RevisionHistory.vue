@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { NList, NListItem, NButton, NPopconfirm, NThing, NTime } from 'naive-ui';
-import { type DocumentRevision } from '@/Types'; // <-- Import the correct type
+import { type DocumentRevision } from '@/Types';
 
-// Use the correct, strong type for the props
 const props = defineProps<{
   revisions: DocumentRevision[];
 }>();
@@ -11,12 +10,12 @@ const emit = defineEmits<{
   (e: 'restore', revision: DocumentRevision): void;
 }>();
 
-// A function to get a clean, short preview of the content
 function getContentPreview(content: string | undefined): string {
   if (!content) return 'No content';
   const plainText = content.replace(/<[^>]*>/g, ' ');
   return plainText.substring(0, 100).trim() + (plainText.length > 100 ? '...' : '');
 }
+
 </script>
 
 <template>
@@ -59,7 +58,6 @@ function getContentPreview(content: string | undefined): string {
 </template>
 
 <style scoped>
-/* Your existing styles are perfect and do not need to be changed */
 .revision-list {
   padding: 0;
 }

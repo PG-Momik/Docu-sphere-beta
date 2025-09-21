@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+
+import {
+  NLayoutHeader,
+  NSpace,
+  NInput,
+  NButton,
+  NAvatar,
+  NDropdown,
+  NText,
+  NIcon,
+  useMessage,
+} from 'naive-ui';
+
+import ThemeSwitcher from '@/Components/App/ThemeSwitcher.vue';
+
+const props = defineProps<{
+  collapsed: boolean;
+  sidebarWidth: number;
+  collapseThreshold: number;
+}>();
+
+const emit = defineEmits(['toggle-collapse', 'new-document']);
+
+const message = useMessage();
+const page = usePage();
+const user = computed(() => page.props.auth?.user);
+
+const userDropdownOptions = [
+  { label: 'Profile', key: 'profile' },
+  { label: 'Settings', key: 'settings' },
+  { type: 'divider', key: 'divider-1' },
+  { label: 'Logout', key: 'logout' },
+];
+
+function handleUserDropdownSelect(key: string) {
+  if (key === 'logout') {
+    message.info('Logging out...');
+  } else {
+    message.info(`Selected: ${key}`);
+  }
+}
+</script>
+
+<template>
+  <n-layout-header
+      bordered
+      class="h-16 flex items-center justify-between px-6 shadow-sm border-b border-border-gray bg-light-bg dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200"
+  >
+    <n-space align="center">
+      <n-button text @click="emit('toggle-collapse')" class="mr-2">
+        <n-icon size="20">
+          <svg v-if="collapsed" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+          <svg v-else xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </n-icon>
+      </n-button>
+      <!-- Search Input -->
+      <n-input placeholder="Search in files..." size="small" style="width: 300px;" clearable class="rounded-md" />
+    </n-space>
+
+    <n-space align="center">
+      <ThemeSwitcher />
+
+      <n-dropdown trigger="hover" :options="userDropdownOptions" @select="handleUserDropdownSelect">
+        <n-avatar round size="small" src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg" class="cursor-pointer" />
+      </n-dropdown>
+      <NText strong class="text-gray-800 dark:text-gray-200">{{ user?.name || 'Guest' }}</NText>
+    </n-space>
+  </n-layout-header>
+</template>
+
+<style scoped>
+</style>

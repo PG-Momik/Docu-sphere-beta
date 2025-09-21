@@ -1,55 +1,108 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { Head, usePage, useForm } from '@inertiajs/vue3';
-import { NButton, NInput, NList, NListItem, NGrid } from 'naive-ui';
+import { ref } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import AppLayout from '@/Layouts/AppLayout.vue';
+import { NButton, NIcon, NPopconfirm, NSpace, useMessage, NEmpty } from 'naive-ui';
+import { PricetagOutline as TagIcon, Pencil as EditIcon, TrashOutline as TrashIcon } from '@vicons/ionicons5';
+import { type Tag } from '@/Types';
+import TagFormModal from '@/Pages/Tags/TagFormModal.vue';
 
-const page = usePage();
-const tags = computed(() => page.props.tags || []);
-const form = useForm({
-  name: '',
-  color: '#7c3aed',
-});
+defineOptions({ layout: AppLayout });
 
-function submit() {
-  form.post('/tags', {
-    onSuccess: () => form.reset('name'),
-  });
+interface TagWithCount extends Tag {
+  documents_count: number;
 }
 
-function removeTag(id: number) {
-  if (!confirm('Remove this tag?')) return;
-  form.delete(`/tags/${id}`, { preserveState: true });
+const props = defineProps<{
+  tags: TagWithCount[];
+}>();
+
+const message = useMessage();
+const showTagModal = ref(false);
+const editingTag = ref<Tag | null>(null);
+
+function openCreateModal() {
+  editingTag.value = null;
+  showTagModal.value = true;
+}
+
+function openEditModal(tag: TagWithCount) {
+  editingTag.value = tag;
+  showTagModal.value = true;
+}
+
+function deleteTag(tag: TagWithCount) {
+  router.delete(`/tags/${tag.id}`, {
+    preserveScroll: true,
+    onSuccess: () => message.success(`Tag "${tag.name}" was deleted.`),
+    onError: () => message.error('Failed to delete the tag.'),
+  });
 }
 </script>
 
 <template>
-  <Head title="Tags" />
-  <div class="space-y-4">
-    <div class="flex justify-between items-center">
-      <h1 class="text-2xl font-semibold">Tags</h1>
+  <Head title="All Tags" />
+
+  <div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+      <h1 class="text-2xl font-semibold dark:text-gray-100">Manage Tags</h1>
+      <NButton type="primary" size="small" @click="openCreateModal">
+        <template #icon><n-icon :component="TagIcon" /></template>
+        Create New Tag
+      </NButton>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div>
-        <n-input v-model:value="form.name" placeholder="Tag name" />
-        <div class="mt-2">
-          <n-button type="primary" @click="submit">Create Tag</n-button>
-        </div>
-      </div>
+    <NEmpty v-if="!tags.length" description="You haven't created any tags yet." class="mt-16">
+      <template #extra>
+        <NButton type="primary" @click="openCreateModal">Create Your First Tag</NButton>
+      </template>
+    </NEmpty>
 
-      <div class="md:col-span-2">
-        <n-list bordered>
-          <n-list-item v-for="t in tags" :key="t.id" class="flex justify-between items-center">
-            <div>
-              <div class="font-medium">{{ t.name }}</div>
-              <div class="text-sm text-gray-500">Used in {{ t.documents_count || 0 }} documents</div>
-            </div>
-            <div>
-              <n-button size="small" @click="() => removeTag(t.id)">Delete</n-button>
-            </div>
-          </n-list-item>
-        </n-list>
+    <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div v-for="tag in tags" :key="tag.id" class="tag-card group">
+        <Link :href="`/tags/${tag.id}`" class="flex-grow flex items-center gap-3 overflow-hidden">
+          <div class="color-swatch" :style="{ backgroundColor: tag.color || '#a1a1aa' }"></div>
+          <div class="flex flex-col overflow-hidden">
+            <span class="font-semibold text-gray-800 dark:text-gray-200 truncate">{{ tag.name }}</span>
+            <span class="text-sm text-gray-500">{{ tag.documents_count }} document{{ tag.documents_count !== 1 ? 's' : '' }}</span>
+          </div>
+        </Link>
+
+        <NSpace class="actions">
+          <NButton text circle size="small" @click.prevent="openEditModal(tag)" title="Edit Tag">
+            <template #icon><n-icon :component="EditIcon" /></template>
+          </NButton>
+          <n-popconfirm @positive-click="deleteTag(tag)">
+            <template #trigger>
+              <NButton text circle type="error" size="small" @click.prevent title="Delete Tag">
+                <template #icon><n-icon :component="TrashIcon" /></template>
+              </NButton>
+            </template>
+            Are you sure you want to delete the "{{ tag.name }}" tag? This cannot be undone.
+          </n-popconfirm>
+        </NSpace>
       </div>
     </div>
   </div>
+
+  <TagFormModal
+      v-model:show="showTagModal"
+      :tag="editingTag"
+      :tags="tags"
+  />
 </template>
+
+<style scoped>
+.tag-card {
+  @apply flex items-center justify-between p-4 bg-white dark:bg-dark-component-bg rounded-lg border border-gray-200 dark:border-gray-800;
+}
+.color-swatch {
+  @apply w-4 h-4 rounded-full flex-shrink-0;
+}
+.actions {
+  @apply opacity-0 group-hover:opacity-100 transition-opacity;
+}
+.tag-card:hover .actions {
+  @apply opacity-100;
+}
+</style>

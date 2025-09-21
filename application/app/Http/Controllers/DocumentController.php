@@ -100,18 +100,25 @@ class DocumentController extends Controller
         return redirect()->route('documents.show', $document->id);
     }
 
-    // In DocumentController.php
     public function update(Request $request, Document $document)
     {
         $validated = $request->validate([
-            'title' => 'sometimes|required|string|max:255',
+            'title'   => 'sometimes|required|string|max:255',
             'content' => 'nullable|string',
         ]);
 
+        // --- THE NEW, CORRECT LOGIC STARTS HERE ---
+
+        // Check if 'content' was part of the request.
         if (array_key_exists('content', $validated)) {
             $newContent = $validated['content'] ?? '';
 
-            if ($newContent !== ($document->content ?? '') && !empty($newContent)) {
+            // 1. Get the content of the most recent revision.
+            $latestRevisionContent = $document->revisions()->latest()->first()?->content;
+
+            // 2. Only create a new revision if the new content is different
+            //    from the content of the LAST SAVED REVISION.
+            if ($newContent !== ($latestRevisionContent ?? '')) {
                 $document->revisions()->create([
                     'content'      => $newContent,
                     'version_name' => 'Auto-save ' . now()->toDateTimeString(),
@@ -119,8 +126,12 @@ class DocumentController extends Controller
             }
         }
 
+        // --- END OF NEW LOGIC ---
+
+        // Update the main document record. This always happens on every save.
         $document->update($validated);
 
+        // Redirect back to refresh props (like the updated_at timestamp).
         return redirect()->back();
     }
 
@@ -135,8 +146,6 @@ class DocumentController extends Controller
 
     public function restoreRevision(Request $request, Document $document, DocumentRevision $revision)
     {
-        // 1. First, save the CURRENT state of the document as a new revision.
-        // This is a crucial safety step to prevent data loss.
         if ($document->content !== $revision->content) {
             $document->revisions()->create([
                 'content' => $document->content,
@@ -144,19 +153,35 @@ class DocumentController extends Controller
             ]);
         }
 
-        // 2. Update the main document's content with the content from the old revision.
         $document->update([
             'content' => $revision->content,
         ]);
 
-        // 3. Create another new revision that explicitly marks this restore event.
         $document->revisions()->create([
             'content' => $revision->content,
             'version_name' => 'Restored from revision #' . $revision->id,
         ]);
 
-        // 4. Redirect back to the document page. Inertia will handle the refresh.
         return redirect()->back()->with('success', 'Document restored to a previous version.');
+    }
+
+    public function syncTags(Request $request, int $document_id)
+    {
+        // 1. Find the document using the ID from the URL. Abort if not found.
+        $document = Document::findOrFail($document_id);
+
+        // 2. Validate the incoming tag IDs from the request body.
+        $validated = $request->validate([
+            'tag_ids' => 'present|array',
+            'tag_ids.*' => 'exists:tags,id',
+        ]);
+
+        // 3. Perform the sync. This is now guaranteed to have a valid document.
+        $document->tags()->sync($validated['tag_ids']);
+
+        // 4. Return the updated list of tags for the document.
+        // This is the key for non-optimistic UI updates.
+        return redirect()->back()->with('success', 'Tags updated.');
     }
 
 }

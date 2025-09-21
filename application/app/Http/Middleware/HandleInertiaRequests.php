@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Document;
+use App\Models\Tag;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -62,6 +63,7 @@ class HandleInertiaRequests extends Middleware
 
                 return $foldersWithPaths->sortBy('full_path')->values();
             },
+            'allTags' => fn() => Tag::query()->orderBy('name')->get(['id', 'name'])
         ]);
     }
 }

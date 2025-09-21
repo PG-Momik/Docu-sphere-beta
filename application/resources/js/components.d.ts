@@ -22,6 +22,7 @@ declare module 'vue' {
     NButton: typeof import('naive-ui')['NButton']
     NDivider: typeof import('naive-ui')['NDivider']
     NDropdown: typeof import('naive-ui')['NDropdown']
+    NEmpty: typeof import('naive-ui')['NEmpty']
     NewDocumentModal: typeof import('./Components/App/NewDocumentModal.vue')['default']
     NIcon: typeof import('naive-ui')['NIcon']
     NImage: typeof import('naive-ui')['NImage']
@@ -30,10 +31,12 @@ declare module 'vue' {
     Results: typeof import('./Pages/Search/Results.vue')['default']
     RevisionHistory: typeof import('./Components/Documents/RevisionHistory.vue')['default']
     SearchBar: typeof import('./Components/UI/SearchBar.vue')['default']
+    Sho: typeof import('./Pages/Tags/Sho.vue')['default']
     Show: typeof import('./Pages/Documents/Show.vue')['default']
     Sidebar: typeof import('./Components/App/Sidebar.vue')['default']
+    TagFormModal: typeof import('./Pages/Tags/TagFormModal.vue')['default']
     TagSelector: typeof import('./Components/Documents/TagSelector.vue')['default']
     TheHeader: typeof import('./Components/App/TheHeader.vue')['default']
-    ThemeSwitcher: typeof import('./Components/ThemeSwitcher.vue')['default']
+    ThemeSwitcher: typeof import('./Components/App/ThemeSwitcher.vue')['default']
   }
 }

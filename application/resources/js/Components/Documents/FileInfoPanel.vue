@@ -1,13 +1,23 @@
 <script setup lang="ts">
+import { NButton, NIcon, NPopconfirm, useMessage } from 'naive-ui';
+import { useForm } from '@inertiajs/vue3';
 import RevisionHistory from '@/Components/Documents/RevisionHistory.vue';
+import { PricetagsOutline, TimeOutline, CalendarOutline, SyncOutline, TrashOutline } from '@vicons/ionicons5';
 import TagSelector from '@/Components/Documents/TagSelector.vue';
-import { NButton, NIcon } from 'naive-ui';
 import { type Document } from '@/Types';
-import { PricetagsOutline, TimeOutline, CalendarOutline, SyncOutline } from '@vicons/ionicons5';
 
 const props = defineProps<{
   document: Document;
 }>();
+
+const message = useMessage();
+
+function deleteDocument(doc: Document) {
+  useForm({}).delete(`/documents/${doc.id}`, {
+    preserveScroll: true,
+    onSuccess: () => message.info(`"${doc.title}" was moved to trash.`),
+  });
+}
 </script>
 
 <template>
@@ -23,7 +33,7 @@ const props = defineProps<{
       </div>
       <div class="info-row">
         <div class="info-label">
-          <n-icon :component="CalendarOutline" />
+          <n-icon :component="SyncOutline" />
           <span>Last Updated</span>
         </div>
         <span class="info-value">{{ new Date(document.updated_at).toLocaleDateString() }}</span>
@@ -37,7 +47,10 @@ const props = defineProps<{
         <span>Tags</span>
       </h3>
       <div class="card-content">
-        <TagSelector :selectedTags="document.tags || []" />
+        <TagSelector
+            :document-id="document.id"
+            :selected-tags="document.tags || []"
+        />
         <n-button size="small" dashed block class="mt-3">Manage Tags</n-button>
       </div>
     </div>
@@ -52,6 +65,23 @@ const props = defineProps<{
         <RevisionHistory :revisions="document.revisions || []" />
       </div>
     </div>
+
+    <!-- Section 4: Delete Card -->
+    <div class="info-card">
+      <div class="p-4">
+        <n-popconfirm @positive-click="deleteDocument(document)">
+          <template #trigger>
+            <n-button block type="error" ghost>
+              <template #icon>
+                <n-icon :component="TrashOutline" />
+              </template>
+              Move to Trash
+            </n-button>
+          </template>
+          Are you sure you want to move this document to the trash?
+        </n-popconfirm>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -59,16 +89,13 @@ const props = defineProps<{
 .file-info-panel {
   @apply bg-gray-100 dark:bg-gray-900 h-full p-3 space-y-3;
 }
-
 .info-card {
   @apply bg-white dark:bg-dark-component-bg rounded-lg;
 }
-
-.info-card > div,
+.info-card > div:first-child,
 .card-header {
-  @apply px-3 py-2;
+  @apply p-4;
 }
-
 .info-row {
   @apply flex items-center justify-between text-sm;
 }
@@ -81,17 +108,12 @@ const props = defineProps<{
 .info-value {
   @apply font-medium text-gray-700 dark:text-gray-200;
 }
-
 .card-header {
   @apply flex items-center gap-2 font-semibold text-gray-800 dark:text-gray-100 border-b border-gray-200 dark:border-gray-700;
 }
-
 .card-content {
   @apply p-4;
 }
-
-/* A special utility for content that has its own padding (like a list) */
 .card-content--no-padding {
-  /* No padding needed here */
 }
 </style>

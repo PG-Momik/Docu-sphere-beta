@@ -44,14 +44,11 @@ function submit() {
 
 function closeModal() {
   emit('update:show', false);
-  // We need a slight delay to allow the modal to close before resetting
-  // to avoid a visual "flash" of the form resetting.
   setTimeout(() => {
     form.reset();
   }, 200);
 }
 
-// When the modal opens, reset the form to its initial state
 watch(() => props.show, (newValue) => {
   if (newValue) {
     form.defaults({

@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { type Document } from '@/Types';
-import { NButton, NInput, NIcon, NPopconfirm, useMessage } from 'naive-ui';
+import {NButton, NInput, NIcon, NPopconfirm, useMessage, NEmpty} from 'naive-ui';
 import { FolderOutline as FolderIcon, DocumentTextOutline as DocumentIcon, Trash as TrashIcon } from '@vicons/ionicons5';
 
 defineOptions({ layout: AppLayout });
@@ -23,7 +23,7 @@ function deleteDocument(doc: Document) {
 }
 function deleteCurrentFolder() {
   if (!props.folder) return;
-  router.delete(`/documents/${props.folder.id}`, {
+  useForm({}).delete(`/documents/${props.folder.id}`, {
     onSuccess: () => message.info(`Folder "${props.folder.title}" and its contents moved to trash.`),
   });
 }
@@ -54,13 +54,11 @@ function deleteCurrentFolder() {
     </div>
 
     <div v-if="documents.length === 0">
-      <p class="text-gray-500 italic">{{ folder ? 'This folder is empty.' : 'No documents found.' }}</p>
+      <NEmpty v-if="!documents.length" description="No documents found." class="mt-16" />
     </div>
 
-    <!-- THIS IS THE NEW GRID LAYOUT -->
     <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
       <div v-for="doc in documents" :key="doc.id" class="relative group">
-        <!-- The main clickable link area -->
         <Link
             :href="`/documents/${doc.id}`"
             class="flex flex-col items-center justify-center p-4 h-36 border rounded-lg transition-colors duration-150 bg-light-bg dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:border-blue-400 dark:hover:border-blue-600"
@@ -73,7 +71,6 @@ function deleteCurrentFolder() {
           </span>
         </Link>
 
-        <!-- Delete button appears on hover -->
         <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
           <n-popconfirm @positive-click="deleteDocument(doc)">
             <template #trigger>

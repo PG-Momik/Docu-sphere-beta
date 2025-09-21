@@ -7,7 +7,6 @@ import { DocumentTextOutline as DocumentIcon } from '@vicons/ionicons5';
 
 defineOptions({ layout: AppLayout });
 
-// We need to update our local Document type definition to expect the new properties
 interface RecentDocument extends Document {
   full_path: string;
   last_opened_at_for_humans: string;

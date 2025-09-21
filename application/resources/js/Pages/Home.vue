@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Props passed from HomeController
+import { useMessage, NButton, NCard, NSpace } from 'naive-ui';
+
 interface Props {
     message?: string;
     userName?: string;
@@ -9,9 +10,7 @@ const props = withDefaults(defineProps<Props>(), {
     userName: 'User',
 });
 
-// Example of using Naive UI services within a page component
-import { useMessage, NButton, NCard, NSpace } from 'naive-ui'; // Explicitly import components if not auto-imported
-const message = useMessage(); // Must be called within setup()
+const message = useMessage();
 
 const greet = () => {
     message.success(`Hello, ${props.userName}!`);

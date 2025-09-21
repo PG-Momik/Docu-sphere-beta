@@ -7,7 +7,6 @@ const siteName = ref('DocuSphere');
 const autosave = ref(true);
 
 function saveSettings() {
-  // This is placeholder; submit to /settings route if you create it.
   alert('Settings saved (stub)');
 }
 </script>

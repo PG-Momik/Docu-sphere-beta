@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\TagController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
@@ -23,11 +24,12 @@ use App\Http\Controllers\DocumentExportController;
 // Dashboard
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 Route::get('/dashboard/recent', [DashboardController::class, 'recent'])->name('dashboard.recent');
+
+Route::post('/documents/{document_id}/tags', [DocumentController::class, 'syncTags'])->name('documents.tags.sync');
 Route::resource('documents', DocumentController::class)->except(['index']);
+Route::resource('tags', TagController::class);
 
-// Document revisions
 Route::post('documents/{document}/revisions/{revision}/restore', [DocumentController::class, 'restoreRevision'])->name('documents.revisions.restore');
-
 // Search
 Route::get('search', [SearchController::class, 'index'])->name('search');
 
