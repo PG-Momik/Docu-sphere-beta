@@ -1,42 +1,83 @@
 <script setup lang="ts">
-import { defineProps, defineEmits } from 'vue';
-import { NList, NListItem, NButton, NCard } from 'naive-ui';
+import { NList, NListItem, NButton, NPopconfirm, NThing, NTime } from 'naive-ui';
+import { type DocumentRevision } from '@/Types'; // <-- Import the correct type
 
+// Use the correct, strong type for the props
 const props = defineProps<{
-  revisions: Array<{ id: number; version_name?: string; created_at?: string; content?: string }>;
+  revisions: DocumentRevision[];
 }>();
 
 const emit = defineEmits<{
-  (e: 'restore', revision: any): void;
+  (e: 'restore', revision: DocumentRevision): void;
 }>();
 
-function restore(rev: any) {
-  if (!confirm('Create backup and restore to this revision?')) return;
-  emit('restore', rev);
+// A function to get a clean, short preview of the content
+function getContentPreview(content: string | undefined): string {
+  if (!content) return 'No content';
+  const plainText = content.replace(/<[^>]*>/g, ' ');
+  return plainText.substring(0, 100).trim() + (plainText.length > 100 ? '...' : '');
 }
 </script>
 
 <template>
-  <n-card size="small">
-    <template #header>
-      <div class="flex justify-between items-center">
-        <div class="font-medium">Revision History</div>
-      </div>
-    </template>
+  <div>
+    <n-list class="revision-list px-2">
+      <n-list-item v-for="(revision, index) in revisions" :key="revision.id">
+        <n-thing>
+          <!-- In RevisionHistory.vue -->
 
-    <template #default>
-      <n-list>
-        <n-list-item v-for="r in revisions" :key="r.id" class="flex justify-between items-start">
-          <div>
-            <div class="font-medium">{{ r.version_name || 'Revision' }}</div>
-            <div class="text-sm text-gray-500">{{ r.created_at || '' }}</div>
-            <div class="mt-2 text-sm prose max-h-32 overflow-auto" v-html="r.content"></div>
-          </div>
-          <div class="ml-2">
-            <n-button size="small" @click="() => restore(r)">Restore</n-button>
-          </div>
-        </n-list-item>
-      </n-list>
-    </template>
-  </n-card>
+          <template #header>
+            <div class="revision-header ">
+              <span class="version-label">
+                  {{ index === 0 ? 'Current Version' : revision.version_name || `Revision #${revisions.length - index}` }}
+              </span>
+
+              <!--
+                THE FIX IS HERE:
+                We use a v-if on the NPopconfirm component itself.
+                This ensures that when index is 0, the popconfirm is never rendered at all,
+                avoiding the "zero children" slot error completely.
+              -->
+              <n-popconfirm v-if="index > 0" @positive-click="() => emit('restore', revision)">
+                <template #trigger>
+                  <n-button size="tiny" secondary>Restore</n-button>
+                </template>
+                Are you sure? This will save your current content as a backup and restore this version.
+              </n-popconfirm>
+
+            </div>
+          </template>
+
+          <template #description>
+            <n-time :time="new Date(revision.created_at)" type="relative" class="timestamp" />
+            <p class="content-preview">{{ getContentPreview(revision.content) }}</p>
+          </template>
+        </n-thing>
+      </n-list-item>
+    </n-list>
+  </div>
 </template>
+
+<style scoped>
+/* Your existing styles are perfect and do not need to be changed */
+.revision-list {
+  padding: 0;
+}
+.revision-list :deep(.n-list-item) {
+  @apply p-3
+}
+.revision-header {
+  @apply flex items-center justify-between w-full;
+}
+.version-label {
+  @apply font-semibold text-sm text-gray-800 dark:text-gray-100;
+}
+.timestamp {
+  @apply text-xs text-gray-500 dark:text-gray-400;
+}
+.content-preview {
+  @apply text-xs text-gray-600 dark:text-gray-300 mt-2 italic border-l-2 border-gray-200 dark:border-gray-700 pl-2;
+  max-height: 4rem;
+  overflow: hidden;
+}
+</style>

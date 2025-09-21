@@ -42,7 +42,26 @@ class HandleInertiaRequests extends Middleware
 
             'documentTree' => function () {
                 return Document::whereNull('parent_id')->with('recursiveChildren')->orderBy('order')->get();
-            }
+            },
+            'folderList'   => function () {
+                $allFolders  = Document::folders()->get();
+                $foldersById = $allFolders->keyBy('id');
+
+                $foldersWithPaths = $allFolders->map(function ($folder) use ($foldersById) {
+                    $path    = collect();
+                    $current = $folder;
+                    while ($current) {
+                        $path->prepend($current->title);
+                        $current = $current->parent_id ? $foldersById->get($current->parent_id) : null;
+                    }
+                    return [
+                        'id'        => $folder->id,
+                        'full_path' => $path->implode(' / '),
+                    ];
+                });
+
+                return $foldersWithPaths->sortBy('full_path')->values();
+            },
         ]);
     }
 }

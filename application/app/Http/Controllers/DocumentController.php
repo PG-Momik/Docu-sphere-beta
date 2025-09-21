@@ -17,10 +17,10 @@ class DocumentController extends Controller
         ]);
     }
 
-    // app/Http/Controllers/DocumentController.php
-
     public function show(Document $document)
     {
+        $document->touch('last_opened_at');
+
         if ($document->is_folder) {
             return Inertia::render('Documents/Index', [
                 'folder' => $document->only('id', 'title'),
@@ -37,37 +37,67 @@ class DocumentController extends Controller
     }
 
 
-    public function create()
+    // In app/Http/Controllers/DocumentController.php
+
+    public function create(Request $request)
     {
-        return Inertia::render('Documents/Create');
+        // 1. Fetch all folders in a single query.
+        $allFolders = Document::folders()->get();
+
+        $foldersById = $allFolders->keyBy('id');
+
+        $foldersWithPaths = $allFolders->map(function ($folder) use ($foldersById) {
+            $path = collect();
+            $current = $folder;
+
+            while ($current) {
+                $path->prepend($current->title);
+                $current = $current->parent_id ? $foldersById->get($current->parent_id) : null;
+            }
+
+            return [
+                'id' => $folder->id,
+                'full_path' => $path->implode(' / '),
+            ];
+        });
+
+        $sortedFolders = $foldersWithPaths->sortBy('full_path')->values();
+
+        return Inertia::render('Documents/Create', [
+            'folders' => $sortedFolders,
+            'parent_id' => $request->input('parent_id'),
+        ]);
     }
+
 
 
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
+        $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'content' => 'nullable|string',
             'parent_id' => 'nullable|exists:documents,id',
-            'is_folder' => 'boolean',
+            'is_folder' => 'required|boolean',
         ]);
 
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
+        $order = Document::where('parent_id', $validated['parent_id'])->count();
 
-        $document = Document::create($validator->validated());
+        $document = Document::create([
+            'title' => $validated['title'],
+            'parent_id' => $validated['parent_id'],
+            'is_folder' => $validated['is_folder'],
+            'is_draft' => !$validated['is_folder'],
+            'content' => $validated['is_folder'] ? null : '# ' . $validated['title'],
+            'order' => $order,
+        ]);
 
-        // Create initial revision for documents (not folders)
         if (!$document->is_folder) {
             $document->revisions()->create([
                 'content' => $document->content,
-                'version_name' => 'Initial version',
+                'version_name' => 'Initial Version',
             ]);
         }
 
-        return redirect()->route('documents.show', $document)
-            ->with('success', 'Document created successfully.');
+        return redirect()->route('documents.show', $document->id);
     }
 
     // In DocumentController.php
@@ -78,14 +108,9 @@ class DocumentController extends Controller
             'content' => 'nullable|string',
         ]);
 
-        // --- THE FIX IS HERE ---
-        // Check if the 'content' key exists in the validated data.
         if (array_key_exists('content', $validated)) {
-            // Get the new content, defaulting null to an empty string for comparison.
             $newContent = $validated['content'] ?? '';
 
-            // Only create a revision if the content has actually changed AND is not empty.
-            // This prevents creating useless, empty revisions.
             if ($newContent !== ($document->content ?? '') && !empty($newContent)) {
                 $document->revisions()->create([
                     'content'      => $newContent,
@@ -101,26 +126,37 @@ class DocumentController extends Controller
 
     public function destroy(Document $document)
     {
-        // Use soft delete if enabled
         $document->delete();
 
-        return redirect()->route('dashboard')
+        return redirect()
+            ->route('dashboard')
             ->with('success', 'Document moved to trash.');
     }
 
-    public function restoreRevision(Document $document, DocumentRevision $revision)
+    public function restoreRevision(Request $request, Document $document, DocumentRevision $revision)
     {
-        // Create a revision of the current state before reverting
-        $document->revisions()->create([
-            'content' => $document->content,
-            'version_name' => 'Pre-revert backup ' . now()->format('Y-m-d H:i:s'),
-        ]);
+        // 1. First, save the CURRENT state of the document as a new revision.
+        // This is a crucial safety step to prevent data loss.
+        if ($document->content !== $revision->content) {
+            $document->revisions()->create([
+                'content' => $document->content,
+                'version_name' => 'Backup before restoring revision #' . $revision->id,
+            ]);
+        }
 
-        // Revert to the selected revision
+        // 2. Update the main document's content with the content from the old revision.
         $document->update([
-            'content' => $revision->content
+            'content' => $revision->content,
         ]);
 
-        return redirect()->back()->with('success', 'Document reverted to previous version.');
+        // 3. Create another new revision that explicitly marks this restore event.
+        $document->revisions()->create([
+            'content' => $revision->content,
+            'version_name' => 'Restored from revision #' . $revision->id,
+        ]);
+
+        // 4. Redirect back to the document page. Inertia will handle the refresh.
+        return redirect()->back()->with('success', 'Document restored to a previous version.');
     }
+
 }

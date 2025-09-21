@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Models\Document;
 use App\Models\Menu;
 use App\Models\Tag;
+use App\Observers\DocumentObserver;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
 
@@ -23,5 +25,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Document::observe(DocumentObserver::class);
     }
 }

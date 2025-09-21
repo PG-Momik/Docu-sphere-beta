@@ -72,19 +72,12 @@ function handleUserDropdownSelect(key: string) {
         </n-icon>
       </n-button>
       <!-- Search Input -->
-      <n-input placeholder="Search all docs..." size="small" style="width: 300px;" clearable class="rounded-md" />
+      <n-input placeholder="Search in files..." size="small" style="width: 300px;" clearable class="rounded-md" />
     </n-space>
 
     <n-space align="center">
-      <!-- New Document Button - Emits event to parent -->
-      <n-button type="primary" size="small" class="rounded-md px-4 py-2" @click="emit('new-document')">
-        New Document
-      </n-button>
-
-      <!-- Theme Switcher -->
       <ThemeSwitcher />
 
-      <!-- User Dropdown -->
       <n-dropdown trigger="hover" :options="userDropdownOptions" @select="handleUserDropdownSelect">
         <n-avatar round size="small" src="https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg" class="cursor-pointer" />
       </n-dropdown>

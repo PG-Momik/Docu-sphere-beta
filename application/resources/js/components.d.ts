@@ -25,6 +25,8 @@ declare module 'vue' {
     NewDocumentModal: typeof import('./Components/App/NewDocumentModal.vue')['default']
     NIcon: typeof import('naive-ui')['NIcon']
     NImage: typeof import('naive-ui')['NImage']
+    NPopconfirm: typeof import('naive-ui')['NPopconfirm']
+    Recent: typeof import('./Pages/Dashboard/Recent.vue')['default']
     Results: typeof import('./Pages/Search/Results.vue')['default']
     RevisionHistory: typeof import('./Components/Documents/RevisionHistory.vue')['default']
     SearchBar: typeof import('./Components/UI/SearchBar.vue')['default']

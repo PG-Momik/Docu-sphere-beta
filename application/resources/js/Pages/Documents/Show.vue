@@ -74,6 +74,15 @@ watch(() => form.content, () => autoSave());
             <span v-else-if="form.wasSuccessful">Saved</span>
             <span v-else class="text-gray-400">Unsaved changes</span>
         </span>
+        <n-popconfirm @positive-click="deleteDocument">
+          <template #trigger>
+            <NButton text circle title="Move to Trash">
+              <template #icon><NIcon :component="TrashIcon" size="20" /></template>
+            </NButton>
+          </template>
+          Are you sure you want to move this document to the trash?
+        </n-popconfirm>
+
         <NButton text circle @click="showInfoPanel = true" title="View file info">
           <template #icon><NIcon :component="InfoIcon" size="20" /></template>
         </NButton>

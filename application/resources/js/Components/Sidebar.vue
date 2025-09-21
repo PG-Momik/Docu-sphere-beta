@@ -4,7 +4,8 @@ import { ref, computed, h } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { NLayoutSider, NMenu, NDivider, NInput } from 'naive-ui';
 import {MenuOption} from "@/Types";
-import NewDocumentModal from '@/Components/App/NewDocumentModal.vue'; // <-- 1. Import Modal
+import NewDocumentModal from '@/Components/App/NewDocumentModal.vue';
+import {Add as AddIcon} from '@vicons/ionicons5'
 
 const props = defineProps<{
   collapsed: boolean;
@@ -24,6 +25,7 @@ const emit = defineEmits([
 
 const page = usePage(); // <-- 2. Get page instance
 const showNewDocumentModal = ref(false); // <-- 3. Add state for the modal
+const searchQuery = ref('');
 
 const activeKey = computed(() => {
   const currentUrl = page.url;
@@ -60,6 +62,54 @@ function startResize(e: MouseEvent) {
   isResizing.value = true;
   emit('start-resize', e);
 }
+
+function filterDocumentsAndFolders(items: MenuOption[], query: string): MenuOption[] {
+  const lowerCaseQuery = query.toLowerCase();
+
+  return items.reduce((acc, item) => {
+    if (item.type !== 'document' && item.type !== 'folder') {
+      return acc;
+    }
+
+    const labelMatches = item.label.toLowerCase().includes(lowerCaseQuery);
+    const filteredChildren = item.children ? filterDocumentsAndFolders(item.children, query) : [];
+
+    if (labelMatches || filteredChildren.length > 0) {
+      acc.push({
+        ...item,
+        // --- THE FIX IS HERE ---
+        // Only add a `children` property if the item is a folder.
+        // For documents, it will be `undefined`, which is correct.
+        children: item.type === 'folder' ? filteredChildren : undefined,
+      });
+    }
+
+    return acc;
+  }, [] as MenuOption[]);
+}
+
+const filteredMenuOptions = computed(() => {
+  const query = searchQuery.value.trim();
+  if (!query) {
+    return props.menuOptions;
+  }
+
+  const specialViewsTop = props.menuOptions.filter(item => item.type === 'special-view' && ['recent-docs', 'my-drafts', 'starred-items'].includes(item.key));
+  const specialViewsBottom = props.menuOptions.filter(item => item.type === 'special-view' && ['all-tags', 'trash', 'settings'].includes(item.key));
+  const documentsAndFolders = props.menuOptions.filter(item => item.type === 'document' || item.type === 'folder');
+
+  const filteredDocs = filterDocumentsAndFolders(documentsAndFolders, query);
+
+  // 3. Reconstruct the full menu, keeping the static items and adding the filtered results.
+  return [
+    ...specialViewsTop,
+    { type: 'divider', key: 'divider-1' },
+    ...filteredDocs,
+    { type: 'divider', key: 'divider-2' },
+    ...specialViewsBottom,
+  ];
+});
+
 </script>
 
 <template>
@@ -82,7 +132,7 @@ function startResize(e: MouseEvent) {
       </div>
     </div>
 
-    <div class="p-2">
+    <div class="p-2 bt-3">
     <NButton
         strong
         secondary
@@ -99,8 +149,13 @@ function startResize(e: MouseEvent) {
 
 
     <!-- Search -->
-    <div class="px-4 py-2" v-if="!collapsed">
-      <n-input placeholder="Search Docs..." size="small" clearable class="rounded-md" />
+    <div class="px-2" v-if="!collapsed">
+      <n-input
+          v-model:value="searchQuery"
+          placeholder="Search..."
+          size="small"
+          clearable
+      />
     </div>
 
     <!-- Menu -->
@@ -108,7 +163,7 @@ function startResize(e: MouseEvent) {
         :collapsed="collapsed"
         :collapsed-width="minWidth"
         :collapsed-icon-size="22"
-        :options="menuOptions"
+        :options="filteredMenuOptions"
         :value="activeKey"
         :render-label="renderMenuLabel"
         :default-expanded-keys="['project-iati']"
