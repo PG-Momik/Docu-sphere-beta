@@ -1,9 +1,10 @@
 <!-- resources/js/Components/Sidebar.vue -->
 <script setup lang="ts">
 import { ref, computed, h } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { NLayoutSider, NMenu, NDivider, NInput } from 'naive-ui';
 import {MenuOption} from "@/Types";
+import NewDocumentModal from '@/Components/App/NewDocumentModal.vue'; // <-- 1. Import Modal
 
 const props = defineProps<{
   collapsed: boolean;
@@ -20,6 +21,28 @@ const emit = defineEmits([
   'start-resize',
   'stop-resize'
 ]);
+
+const page = usePage(); // <-- 2. Get page instance
+const showNewDocumentModal = ref(false); // <-- 3. Add state for the modal
+
+const activeKey = computed(() => {
+  const currentUrl = page.url;
+  if (currentUrl.startsWith('/documents/')) {
+    const docId = currentUrl.split('/')[2];
+    return `doc-${docId}`;
+  }
+  const matchedOption = props.menuOptions.find(opt => opt.url === currentUrl);
+  return matchedOption ? matchedOption.key : '';
+});
+
+
+function renderMenuLabel(option: MenuOption) {
+  if (option.url) {
+    return h(Link, { href: option.url }, { default: () => option.label });
+  }
+  // For non-clickable items (folders), just render the label
+  return option.label;
+}
 
 const currentCollapsedState = computed({
   get: () => props.collapsed,
@@ -42,7 +65,7 @@ function startResize(e: MouseEvent) {
 <template>
   <n-layout-sider
       bordered
-      class="shadow-sm border-r border-border-gray bg-white dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200 relative transition-all duration-150"
+      class="shadow-sm border-r border-border-gray bg-light-bg dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200 relative transition-all duration-150"
       :style="{ width: collapsed ? minWidth + 'px' : sidebarWidth + 'px' }"
       :collapsed="collapsed"
       :collapsed-width="minWidth"
@@ -59,6 +82,22 @@ function startResize(e: MouseEvent) {
       </div>
     </div>
 
+    <div class="p-2">
+    <NButton
+        strong
+        secondary
+        type="primary"
+        class="w-full"
+        @click="showNewDocumentModal = true"
+    >
+      <template #icon>
+        <NIcon :component="AddIcon" />
+      </template>
+      <span v-if="!collapsed">New Document</span>
+    </NButton>
+    </div>
+
+
     <!-- Search -->
     <div class="px-4 py-2" v-if="!collapsed">
       <n-input placeholder="Search Docs..." size="small" clearable class="rounded-md" />
@@ -70,51 +109,21 @@ function startResize(e: MouseEvent) {
         :collapsed-width="minWidth"
         :collapsed-icon-size="22"
         :options="menuOptions"
-        :default-expanded-keys="['project-phoenix']"
+        :value="activeKey"
+        :render-label="renderMenuLabel"
+        :default-expanded-keys="['project-iati']"
         key-field="key"
         label-field="label"
         children-field="children"
         class="pt-2"
-    >
-      <template #option="{ node: item }">
-        <!-- Divider -->
-        <template v-if="item.type === 'divider'">
-          <n-divider class="my-2" />
-        </template>
-
-        <!-- Leaf (clickable link) -->
-        <template v-else-if="!item.children">
-          <Link
-              :href="item.url || '#'"
-              class="flex items-center gap-3 px-4 py-2 rounded-md transition-colors duration-150
-                   text-text-muted dark:text-gray-300
-                   hover:bg-primary-50 dark:hover:bg-gray-700
-                   hover:text-primary-600 dark:hover:text-primary-400"
-              :class="{
-              'bg-primary-50 text-primary-600 font-medium dark:bg-gray-700 dark:text-primary-400': item.url && $page.url === item.url,
-              'opacity-50 cursor-not-allowed': item.disabled
-            }"
-          >
-            <component :is="item.icon" />
-            <span v-if="!collapsed && sidebarWidth > collapseThreshold">{{ item.label }}</span>
-          </Link>
-        </template>
-
-        <!-- Parent (folder/group) -->
-        <template v-else>
-          <div class="flex items-center gap-3 px-4 py-2"
-               :class="{ 'hover:bg-primary-50 dark:hover:bg-gray-700 rounded-md': !collapsed && sidebarWidth > collapseThreshold }">
-            <component :is="item.icon" />
-            <span v-if="!collapsed && sidebarWidth > collapseThreshold" class="font-medium text-gray-800 dark:text-gray-100">{{ item.label }}</span>
-          </div>
-        </template>
-      </template>
-    </n-menu>
+    />
 
     <!-- Resize handle -->
     <div
         class="absolute top-0 right-0 h-full w-1 cursor-ew-resize z-50 hover:bg-gray-300 dark:hover:bg-gray-600"
         @mousedown="startResize"
     />
+
+    <NewDocumentModal v-model:show="showNewDocumentModal" />
   </n-layout-sider>
 </template>

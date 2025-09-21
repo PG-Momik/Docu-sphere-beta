@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Document;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,9 +36,41 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        return [
-            ...parent::share($request),
-            //
-        ];
+        return array_merge(parent::share($request), [
+            // Example shared data from default Laravel install
+            'auth' => function () use ($request) {
+                return [
+                    'user' => $request->user() ? [
+                        'id' => $request->user()->id,
+                        'name' => $request->user()->name,
+                        'email' => $request->user()->email,
+                    ] : null,
+                ];
+            },
+            // Our custom shared data
+            'draftCount' => fn() => Document::drafts()->count(),
+            'documentTree' => function () {
+                $documents = Document::query()
+                    ->orderBy('order')
+                    ->get();
+
+                // Build the tree structure
+                $tree = [];
+                $documentsById = $documents->keyBy('id');
+
+                foreach ($documents as $document) {
+                    if ($document->parent_id && $documentsById->has($document->parent_id)) {
+                        $parent = $documentsById[$document->parent_id];
+                        if (!isset($parent->children)) {
+                            $parent->children = [];
+                        }
+                        $parent->children[] = $document;
+                    } elseif (!$document->parent_id) {
+                        $tree[] = $document;
+                    }
+                }
+                return $tree;
+            },
+        ]);
     }
 }

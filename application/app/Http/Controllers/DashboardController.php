@@ -12,9 +12,7 @@ class DashboardController extends Controller
     public function index()
     {
         $documents = Document::whereNull('parent_id')
-            ->with(['children' => function ($query) {
-                $query->orderBy('order');
-            }])
+            ->with(['children' => function ($query) {$query->orderBy('order');}])
             ->orderBy('order')
             ->get();
 

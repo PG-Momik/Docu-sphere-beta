@@ -34,7 +34,7 @@ function toggle(tag: any) {
         :key="t.id"
         @click="() => toggle(t)"
         class="px-2 py-1 rounded border text-sm"
-        :class="selected.find(s => s.id === t.id) ? 'bg-sky-500 text-white' : 'bg-white text-gray-700'"
+        :class="selected.find(s => s.id === t.id) ? 'bg-sky-500 text-white' : 'bg-light-bg text-gray-700'"
     >
       {{ t.name }}
     </button>

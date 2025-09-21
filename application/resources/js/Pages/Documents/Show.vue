@@ -1,88 +1,177 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { Head, Link, usePage, Inertia } from '@inertiajs/vue3';
+import { ref, watch, computed } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import debounce from 'lodash.debounce';
+import AppLayout from '@/Layouts/AppLayout.vue';
 import DocumentEditor from '@/Components/Documents/DocumentEditor.vue';
-import RevisionHistory from '@/Components/Documents/RevisionHistory.vue';
-import TagSelector from '@/Components/Documents/TagSelector.vue';
-import { NButton, NCard, NPopconfirm } from 'naive-ui';
+import FileInfoPanel from '@/Components/Documents/FileInfoPanel.vue';
+import { NButton, NIcon, NSpin, useMessage, NDrawer, NDrawerContent, NButtonGroup } from 'naive-ui';
+import { type Document } from '@/Types';
+import { InformationCircleOutline as InfoIcon, CodeSlashOutline as CodeIcon, EyeOutline as EyeIcon, GridOutline as SplitIcon } from '@vicons/ionicons5';
+import { parseMarkdown } from '@/Utils/markdownParser';
 
-const page = usePage();
-const document = computed(() => page.props.document as any || {});
-const isEditing = ref(false);
-const content = ref(document.value.content || '');
+defineOptions({ layout: AppLayout });
 
-function saveContent(newContent: string) {
-  // use Inertia to patch document
-  Inertia.put(`/documents/${document.value.id}`, {
-    content: newContent,
+const props = defineProps<{
+  document: Document;
+  ancestors: Document[];
+}>();
+
+const message = useMessage();
+const showInfoPanel = ref(false);
+const editorMode = ref<'edit' | 'split' | 'preview'>('split');
+
+const form = useForm({
+  title: props.document.title,
+  content: props.document.content || '',
+});
+
+const renderedContent = computed(() => {
+  return parseMarkdown(form.content);
+});
+
+const autoSave = debounce(() => {
+  form.put(`/documents/${props.document.id}`, {
+    preserveScroll: true,
+    preserveState: true,
+    onSuccess: () => message.success('Saved', { duration: 1500 }),
+    onError: () => message.error('Save failed'),
   });
-}
+}, 1500);
 
-function toggleEdit() {
-  isEditing.value = !isEditing.value;
-}
-
-function restoreRevision(revisionId: number) {
-  // Post to restore route: POST /documents/{document}/revisions/{revision}/restore or similar route
-  Inertia.post(`/documents/${document.value.id}/revisions/${revisionId}/restore`);
-}
-
-function deleteDocument() {
-  Inertia.delete(`/documents/${document.value.id}`);
-}
+watch(() => form.title, () => autoSave());
+watch(() => form.content, () => autoSave());
 </script>
 
 <template>
-  <Head :title="document.title || 'Document'" />
-  <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ document.title }}</h1>
-        <div class="text-sm text-gray-500">ID: {{ document.id }}</div>
+  <Head :title="form.title" />
+
+  <div class="editor-layout">
+    <header class="editor-header">
+      <div class="breadcrumbs">
+        <Link v-for="ancestor in ancestors" :key="ancestor.id" :href="`/documents/${ancestor.id}`">
+          {{ ancestor.title }}
+        </Link>
+        <span>{{ document.title }}</span>
       </div>
 
-      <div class="flex gap-2">
-        <n-button @click="toggleEdit" secondary>{{ isEditing ? 'Cancel' : 'Edit' }}</n-button>
-        <n-popconfirm title="Delete this document?" @positive="deleteDocument">
-          <template #trigger>
-            <n-button type="error">Delete</n-button>
-          </template>
-        </n-popconfirm>
+      <!-- View Mode Toggle -->
+      <n-button-group size="small">
+        <n-button @click="editorMode = 'edit'" :type="editorMode === 'edit' ? 'primary' : 'default'" title="Editor Only">
+          <template #icon><n-icon :component="CodeIcon" /></template>
+        </n-button>
+        <n-button @click="editorMode = 'split'" :type="editorMode === 'split' ? 'primary' : 'default'" title="Split View">
+          <template #icon><n-icon :component="SplitIcon" /></template>
+        </n-button>
+        <n-button @click="editorMode = 'preview'" :type="editorMode === 'preview' ? 'primary' : 'default'" title="Preview Only">
+          <template #icon><n-icon :component="EyeIcon" /></template>
+        </n-button>
+      </n-button-group>
+
+      <div class="actions">
+        <span class="save-status">
+            <NSpin v-if="form.processing" size="tiny" />
+            <span v-else-if="form.wasSuccessful">Saved</span>
+            <span v-else class="text-gray-400">Unsaved changes</span>
+        </span>
+        <NButton text circle @click="showInfoPanel = true" title="View file info">
+          <template #icon><NIcon :component="InfoIcon" size="20" /></template>
+        </NButton>
       </div>
-    </div>
+    </header>
 
-    <n-card>
-      <template #default>
-        <div v-if="!isEditing">
-          <div v-html="document.content" class="prose"></div>
-        </div>
-
-        <div v-else>
-          <DocumentEditor :modelValue="document.content" @update:modelValue="saveContent" />
-        </div>
-      </template>
-    </n-card>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="md:col-span-2">
-        <!-- Placeholder for more details / children -->
-        <h3 class="font-medium mb-2">Children</h3>
-        <ul v-if="document.children?.length">
-          <li v-for="c in document.children" :key="c.id" class="p-2 border rounded mb-2">
-            <Link :href="`/documents/${c.id}`">{{ c.title }}</Link>
-          </li>
-        </ul>
-        <div v-else>
-          <p>No children</p>
-        </div>
+    <main class="editor-main" :class="`mode-${editorMode}`">
+      <div class="editor-pane-wrapper">
+        <DocumentEditor v-model:title="form.title" v-model:content="form.content" />
       </div>
-
-      <div>
-        <h3 class="font-medium mb-2">Tags</h3>
-        <TagSelector :selectedTags="document.tags || []" />
-        <h3 class="font-medium mt-4 mb-2">Revisions</h3>
-        <RevisionHistory :revisions="document.revisions || []" @restore="(rev) => restoreRevision(rev.id)" />
+      <div class="editor-preview-pane">
+        <h1 class="preview-title">{{ form.title }}</h1>
+        <div class="prose prose-lg dark:prose-invert max-w-none" v-html="renderedContent"></div>
       </div>
-    </div>
+    </main>
   </div>
+
+  <n-drawer v-model:show="showInfoPanel" :width="380" placement="right">
+    <n-drawer-content :title="form.title" body-content-style="padding: 0;">
+      <FileInfoPanel :document="document" />
+    </n-drawer-content>
+  </n-drawer>
 </template>
+
+<style scoped>
+.editor-layout {
+  @apply flex flex-col h-[calc(100vh-64px)] overflow-hidden;
+}
+.editor-header {
+  @apply flex items-center justify-between flex-shrink-0 h-12 px-6;
+  /* Using theme() for colors is best practice here */
+  background-color: theme('colors.light-bg');
+  border-bottom: 1px solid theme('colors.gray.200');
+}
+.dark .editor-header {
+  background-color: theme('colors.dark-bg');
+  border-bottom-color: theme('colors.gray.800');
+}
+
+.breadcrumbs {
+  @apply text-sm text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis;
+}
+.dark .breadcrumbs {
+  @apply text-gray-400;
+}
+.breadcrumbs > *:not(:last-child)::after {
+  content: '/';
+  @apply mx-2 text-gray-300;
+}
+.breadcrumbs span {
+  @apply font-medium text-gray-900;
+}
+.dark .breadcrumbs span {
+  @apply text-gray-100;
+}
+
+.actions {
+  @apply flex items-center gap-4;
+}
+.save-status {
+  @apply text-sm text-gray-500 flex items-center gap-2;
+}
+
+/* View Toggling Styles */
+.editor-main {
+  @apply grid flex-grow overflow-hidden;
+}
+.editor-main.mode-split {
+  @apply grid-cols-2;
+}
+.editor-main.mode-edit {
+  @apply grid-cols-1;
+}
+.editor-main.mode-preview {
+  @apply grid-cols-1;
+}
+.editor-main.mode-edit .editor-preview-pane {
+  @apply hidden;
+}
+.editor-main.mode-preview .editor-pane-wrapper {
+  @apply hidden;
+}
+.editor-pane-wrapper {
+  @apply h-full overflow-hidden;
+}
+
+.editor-preview-pane {
+  @apply p-8 overflow-y-auto;
+  background-color: theme('colors.light-component-bg');
+}
+.dark .editor-preview-pane {
+  background-color: theme('colors.dark-component-bg');
+}
+.preview-title {
+  @apply text-4xl font-bold pb-2 mb-6;
+  border-bottom: 1px solid theme('colors.gray.200');
+}
+.dark .preview-title {
+  border-bottom-color: theme('colors.gray.700');
+}
+</style>

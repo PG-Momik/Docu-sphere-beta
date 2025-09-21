@@ -21,7 +21,7 @@ const props = defineProps<{
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       <!-- Recent Documents Card -->
-      <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+      <div class="bg-light-bg dark:bg-gray-800 rounded-lg shadow p-4">
         <h2 class="text-lg font-semibold mb-3">Recent Documents</h2>
         <n-empty v-if="!documents.length" description="No documents yet">
           <template #icon>
@@ -35,7 +35,7 @@ const props = defineProps<{
       </div>
 
       <!-- Quick Stats Card -->
-      <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+      <div class="bg-light-bg dark:bg-gray-800 rounded-lg shadow p-4">
         <h2 class="text-lg font-semibold mb-3">Quick Stats</h2>
         <div class="space-y-2">
           <div>Total Documents: {{ documents.length }}</div>
@@ -45,7 +45,7 @@ const props = defineProps<{
       </div>
 
       <!-- Actions Card -->
-      <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+      <div class="bg-light-bg dark:bg-gray-800 rounded-lg shadow p-4">
         <h2 class="text-lg font-semibold mb-3">Quick Actions</h2>
         <n-space vertical>
           <n-button type="primary" block>New Document</n-button>

@@ -1,29 +1,40 @@
-// resources/js/Utils/markdownParser.ts
-import { marked } from "marked";
-import DOMPurify from "dompurify";
+import { Marked } from 'marked';
+import { markedHighlight } from 'marked-highlight';
+import DOMPurify from 'dompurify';
+import hljs from 'highlight.js';
+
+const markedInstance = new Marked(
+    markedHighlight({
+        langPrefix: 'hljs language-',
+        highlight(code, lang) {
+            const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+            return hljs.highlight(code, { language }).value;
+        }
+    })
+);
+
+// We can also apply other options if needed
+markedInstance.use({
+    gfm: true,
+    breaks: true,
+});
 
 /**
- * Convert Markdown string to sanitized HTML
+ * Parses a Markdown string into sanitized HTML using the modern extension API.
+ * @param markdown The raw Markdown string to parse.
+ * @returns A safe, sanitized HTML string.
  */
-export function markdownToHtml(markdown: string): string {
-    const rawHtml = marked(markdown || "");
-    return DOMPurify.sanitize(rawHtml);
-}
+export function parseMarkdown(markdown: string | null | undefined): string {
+    if (!markdown) {
+        return '';
+    }
 
-/**
- * Strip Markdown formatting and return plain text
- */
-export function markdownToText(markdown: string): string {
-    const html = markdownToHtml(markdown);
-    return html.replace(/<[^>]*>?/gm, ""); // remove HTML tags
-}
+    // Parse the Markdown into raw HTML using our configured instance
+    const rawHtml = markedInstance.parse(markdown) as string;
 
-/**
- * Convert HTML back to Markdown (basic)
- * - You may extend with turndown or custom logic
- */
-export async function htmlToMarkdown(html: string): Promise<string> {
-    const TurndownService = (await import("turndown")).default;
-    const service = new TurndownService();
-    return service.turndown(html);
+    console.log(rawHtml);
+    // Sanitize the HTML to prevent XSS attacks
+    const sanitizedHtml = DOMPurify.sanitize(rawHtml);
+
+    return sanitizedHtml;
 }

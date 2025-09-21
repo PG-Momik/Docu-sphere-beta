@@ -1,63 +1,61 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
-import { defineProps, defineEmits } from 'vue';
-import { NInput, NButton, NMessageProvider, NMessage } from 'naive-ui';
-
-const props = defineProps<{
-  modelValue?: string;
-  autosave?: boolean;
-  autosaveInterval?: number;
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void;
-  (e: 'save', value: string): void;
-}>();
-
-const value = ref(props.modelValue || '');
-const saving = ref(false);
-let timer: number | null = null;
-
-watch(() => props.modelValue, (v) => {
-  value.value = v || '';
-});
-
-function onInput(v: string) {
-  value.value = v;
-  emit('update:modelValue', v);
-}
-
-function save() {
-  saving.value = true;
-  emit('save', value.value);
-  setTimeout(() => (saving.value = false), 600);
-}
-
-onMounted(() => {
-  if (props.autosave) {
-    const interval = props.autosaveInterval || 5000;
-    timer = window.setInterval(() => {
-      emit('save', value.value);
-    }, interval);
-  }
-});
-
-onUnmounted(() => {
-  if (timer) clearInterval(timer);
-});
+const title = defineModel<string>('title');
+const content = defineModel<string>('content');
 </script>
 
 <template>
-  <div class="space-y-2">
+  <div class="editor-pane">
+    <input
+        type="text"
+        v-model="title"
+        placeholder="Untitled Document"
+        class="editor-title-input"
+    />
     <textarea
-        class="w-full min-h-[200px] border rounded p-2"
-        v-model="value"
-        @input="onInput($event.target.value)"
-        placeholder="Write markdown or plain text..."
+        v-model="content"
+        placeholder="Start writing your document here..."
+        class="editor-textarea"
     ></textarea>
-
-    <div class="flex gap-2 justify-end">
-      <n-button @click="save" :loading="saving" size="small" type="primary">Save</n-button>
-    </div>
   </div>
 </template>
+
+<style scoped>
+.editor-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-right: 1px solid #e5e7eb;
+}
+.dark .editor-pane {
+  border-right-color: #374151;
+}
+.editor-title-input, .editor-textarea {
+  width: 100%;
+  border: none;
+  outline: none;
+  background-color: transparent;
+  color: #111827;
+  resize: none;
+}
+.dark .editor-title-input, .dark .editor-textarea {
+  color: #f9fafb;
+}
+.editor-title-input {
+  flex-shrink: 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 2.5rem;
+  padding: 2rem 2rem 0.5rem 2rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+.dark .editor-title-input {
+  border-bottom-color: #374151;
+}
+.editor-textarea {
+  flex-grow: 1;
+  padding: 1.5rem 2rem;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+</style>

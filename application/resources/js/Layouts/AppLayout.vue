@@ -13,7 +13,8 @@ import {
 import Sidebar from '@/Components/Sidebar.vue';
 import TheHeader from '@/Components/TheHeader.vue';
 import {Head, usePage} from '@inertiajs/vue3';
-import {computed, h, ref} from 'vue';
+import {computed, h, ref, Component} from 'vue';
+import {Document} from "@/Types";
 
 
 const page = usePage();
@@ -33,105 +34,49 @@ function renderIcon(iconComponent: Component, badge?: number) {
   });
 }
 
+function transformDocumentsToMenuOptions(documents: Document[]): any[] {
+  return documents.map(doc => {
+    const isFolder = doc.is_folder;
+    return {
+      label: doc.title,
+      key: `doc-${doc.id}`,
+      url: `/documents/${doc.id}`,
+      icon: renderIcon(isFolder ? FolderIcon : DocumentIcon),
+      type: isFolder ? 'folder' : 'document',
+      disabled: doc.disabled,
+      children: doc.children ? transformDocumentsToMenuOptions(doc.children) : undefined,
+    };
+  });
+}
 
-const menuOptionsData = [
-  {
-    label: 'Recent Documents',
-    key: 'recent-docs',
-    url: '/dashboard/recent',
-    icon: renderIcon(RecentIcon),
-    type: 'special-view'
-  },
-  {
-    label: 'My Drafts',
-    key: 'my-drafts',
-    url: '/dashboard/drafts',
-    icon: renderIcon(DraftIcon, page.props.draftCount),
-    type: 'special-view',
-    badge: page.props.draftCount
-  },
-  {
-    label: 'Starred Items',
-    key: 'starred-items',
-    url: '/dashboard/starred',
-    icon: renderIcon(StarIcon),
-    type: 'special-view'
-  },
-  {type: 'divider', key: 'divider-1'},
-  {
-    label: 'Project IATI (Active)', key: 'project-iati',
-    icon: renderIcon(FolderIcon), type: 'folder',
-    children: [
-      {
-        label: 'Requirements', key: 'project-iati-requirements', icon: renderIcon(FolderIcon), type: 'folder',
-        children: [
-          {
-            label: 'User Stories',
-            key: 'user-stories',
-            url: '/project/iati/requirements/user-stories',
-            icon: renderIcon(DocumentIcon)
-          },
-          {
-            label: 'Functional Specs V1',
-            key: 'functional-specs-v1',
-            url: '/project/iati/requirements/functional-specs-v1',
-            icon: renderIcon(DocumentIcon)
-          },
-          {
-            label: 'Design Mockups',
-            key: 'design-mockups',
-            url: '/project/iati/requirements/design-mockups',
-            icon: renderIcon(DocumentIcon)
-          },
-        ]
-      },
-      {
-        label: 'Backend Architecture', key: 'backend-architecture', icon: renderIcon(FolderIcon), type: 'folder',
-        children: [
-          {
-            label: 'DB Schema v2.1',
-            key: 'db-schema-v2-1',
-            url: '/project/iati/backend/db-schema',
-            icon: renderIcon(DocumentIcon)
-          },
-          {
-            label: 'API Endpoints',
-            key: 'api-endpoints',
-            url: '/project/iati/api-endpoints',
-            icon: renderIcon(DocumentIcon)
-          },
-        ]
-      },
-      {
-        label: 'Frontend Integration Guide',
-        key: 'frontend-integration',
-        url: '/project/iati/frontend-guide',
-        icon: renderIcon(DocumentIcon),
-        disabled: true
-      },
-    ]
-  },
-  {
-    label: 'Project: CSC (Archived)', key: 'project-CSC',
-    icon: renderIcon(FolderIcon), type: 'folder',
-    children: [
-      {label: 'Final Report Q2 2024', key: 'CSC-report', url: '/project/CSC/report', icon: renderIcon(DocumentIcon)},
-    ]
-  },
-  {type: 'divider', key: 'divider-2'},
-  {
-    label: 'YI General Docs', key: 'company-kb-category',
-    icon: renderIcon(FolderIcon), type: 'folder',
-    children: [
-      {label: 'HR Policies', key: 'hr-policies', url: '/company/handbook/hr', icon: renderIcon(DocumentIcon)},
-      {label: 'IT Support Guides', key: 'it-guides', url: '/company/handbook/it', icon: renderIcon(DocumentIcon)},
-    ]
-  },
-  {type: 'divider', key: 'divider-3'},
-  {label: 'All Tags', key: 'all-tags', url: '/tags', icon: renderIcon(TagsIcon), type: 'special-view'},
-  {label: 'Trash', key: 'trash', url: '/trash', icon: renderIcon(TrashIcon), type: 'special-view'},
-  {label: 'Settings', key: 'settings', url: '/settings', icon: renderIcon(SettingsIcon), type: 'special-view'},
-];
+
+
+const menuOptions = computed(() => {
+  const documentTree = (page.props.documentTree || []) as Document[];
+  const draftCount = (page.props.draftCount || 0) as number;
+
+  const specialViewsTop = [
+    {label: 'Recent Documents', key: 'recent-docs', url: '/dashboard/recent', icon: renderIcon(RecentIcon), type: 'special-view'},
+    {label: 'My Drafts', key: 'my-drafts', url: '/dashboard/drafts', icon: () => h(NBadge, { value: draftCount, max: 99, offset: [10, -5] }, { default: () => h(NIcon, { size: 20 }, { default: () => h(DraftIcon) }) }), type: 'special-view'},
+    {label: 'Starred Items', key: 'starred-items', url: '/dashboard/starred', icon: renderIcon(StarIcon), type: 'special-view'},
+  ];
+
+  const specialViewsBottom = [
+    {label: 'All Tags', key: 'all-tags', url: '/tags', icon: renderIcon(TagsIcon), type: 'special-view'},
+    {label: 'Trash', key: 'trash', url: '/trash', icon: renderIcon(TrashIcon), type: 'special-view'},
+    {label: 'Settings', key: 'settings', url: '/settings', icon: renderIcon(SettingsIcon), type: 'special-view'},
+  ];
+
+  const dynamicDocumentItems = transformDocumentsToMenuOptions(documentTree);
+
+  return [
+    ...specialViewsTop,
+    {type: 'divider', key: 'divider-1'},
+    ...dynamicDocumentItems,
+    {type: 'divider', key: 'divider-2'},
+    ...specialViewsBottom,
+  ];
+});
 
 
 // --- Event Handlers from Child Components ---
@@ -174,7 +119,7 @@ function handleNewDocument() {
 </script>
 <template>
   <Head :title="page.props.title || 'DocuSphere'"/>
-  <n-layout has-sider class="bg-light-gray dark:bg-gray-900 min-h-screen" style="height: 100vh">
+  <n-layout has-sider class="bg-light-bg dark:bg-gray-900 min-h-screen" style="height: 100vh">
     <!-- Left Sidebar Component -->
     <Sidebar
         :collapsed="sidebarCollapsed"
@@ -182,7 +127,7 @@ function handleNewDocument() {
         :minWidth="minWidth"
         :maxWidth="maxWidth"
         :collapseThreshold="collapseThreshold"
-        :menuOptions="menuOptionsData"
+        :menuOptions="menuOptions"
         @update-collapsed="sidebarCollapsed = $event"
         @update-sidebarWidth="sidebarWidth = $event"
         @start-resize="handleStartResize"
@@ -200,15 +145,11 @@ function handleNewDocument() {
       />
 
       <!-- Main Content Area -->
-      <n-layout-content :native-scrollbar="false" content-style="padding: 24px;"  class="bg-light-gray dark:bg-gray-900 dark:text-gray-100">
+      <n-layout-content :native-scrollbar="false" content-style="padding: 24px;"  class="bg-light-bg dark:bg-gray-900 dark:text-gray-100">
         <slot/>
       </n-layout-content>
     </n-layout>
 
-
-
   </n-layout>
 </template>
-<style scoped>
-/* No specific AppLayout styles needed here if everything is in Sidebar and Header */
-</style>
+

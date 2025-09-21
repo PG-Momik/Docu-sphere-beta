@@ -23,38 +23,5 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-
-        Inertia::share('menuOptionsData', function () {
-            $menus = Menu::orderBy('order')->get();
-
-            $buildTree = function ($parentId = null) use (&$buildTree, $menus) {
-                return $menus
-                    ->where('parent_id', $parentId)
-                    ->map(function ($menu) use ($buildTree) {
-                        return [
-                            'label' => $menu->label,
-                            'key'   => $menu->key,
-                            'url'   => $menu->url,
-                            'icon'  => $menu->icon,
-                            'type'  => $menu->type ?? 'item',
-                            'children' => $buildTree($menu->id),
-                        ];
-                    })
-                    ->values()
-                    ->toArray();
-            };
-
-            return $buildTree();
-        });
-
-        Inertia::share('draftCount', function () {
-            return Document::where('is_draft', true)->count();
-        });
-
-        Inertia::share('tags', function () {
-            return Tag::withCount('documents')->get();
-        });
-
-
     }
 }

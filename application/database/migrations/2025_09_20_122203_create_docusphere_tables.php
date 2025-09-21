@@ -17,6 +17,8 @@ return new class extends Migration
             $table->boolean('is_folder')->default(false);
             $table->boolean('is_starred')->default(false);
             $table->boolean('is_draft')->default(false);
+            $table->boolean('disabled')->default(false);
+            $table->string('url')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

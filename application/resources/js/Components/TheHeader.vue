@@ -55,9 +55,9 @@ function handleUserDropdownSelect(key: string) {
 </script>
 
 <template>
-  <n-layout-header bordered
-                   class="h-16 flex items-center justify-between px-6 shadow-sm border-b border-border-gray
-               bg-white dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200"
+  <n-layout-header
+      bordered
+      class="h-16 flex items-center justify-between px-6 shadow-sm border-b border-border-gray bg-light-bg dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200"
   >
     <n-space align="center">
       <!-- Toggle Collapse Button - Emits event to parent -->

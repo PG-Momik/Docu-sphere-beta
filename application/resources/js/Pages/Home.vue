@@ -19,7 +19,7 @@ const greet = () => {
 </script>
 
 <template>
-    <n-card title="Welcome to DocuSphere!" class="mb-6 rounded-lg shadow-sm bg-white dark:bg-gray-800 dark:border-gray-700">
+    <n-card title="Welcome to DocuSphere!" class="mb-6 rounded-lg shadow-sm bg-light-bg dark:bg-gray-800 dark:border-gray-700">
         <p class="text-gray-700 dark:text-gray-300">This is your starting page. {{ props.message }}</p>
         <p class="text-gray-600 mt-2 dark:text-gray-400">You can start creating documents and organizing your knowledge here.</p>
         <n-button type="primary" @click="greet" class="mt-4 rounded-md px-4 py-2">
@@ -27,7 +27,7 @@ const greet = () => {
         </n-button>
     </n-card>
 
-    <n-card title="Quick Links" class="mt-6 rounded-lg shadow-sm bg-white dark:bg-gray-800 dark:border-gray-700">
+    <n-card title="Quick Links" class="mt-6 rounded-lg shadow-sm bg-light-bg dark:bg-gray-800 dark:border-gray-700">
         <n-space>
             <n-button class="rounded-md px-4 py-2">View All Documents</n-button>
             <n-button type="info" class="rounded-md px-4 py-2">Create New Document</n-button>
